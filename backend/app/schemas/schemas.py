@@ -4,9 +4,9 @@ from pydantic import BaseModel, EmailStr, Field
 
 # ---------- Auth ----------
 class SignupRequest(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=120)
     email: EmailStr
-    password: str = Field(min_length=6)
+    password: str = Field(min_length=6, max_length=128)
 
 
 class LoginRequest(BaseModel):
@@ -26,6 +26,7 @@ class UserOut(BaseModel):
     name: str
     email: EmailStr
     location: str
+    is_admin: bool = False
     goal: str
     dietary_preference: str
     spice_preference: str
@@ -63,6 +64,7 @@ class MenuItemOut(BaseModel):
     sugar: float
     sodium: float
     spice_level: str
+    spice_levels: List[str] = []
     vegetarian: bool
     vegan: bool
     dietary_tags: List[str] = []
@@ -118,6 +120,7 @@ class ReviewOut(BaseModel):
     id: int
     restaurant_id: int
     user_id: int
+    user_name: str = ""
     rating: float
     comment: str
     food_quality: float
@@ -172,6 +175,12 @@ class FindFoodRequest(BaseModel):
     min_rating: Optional[float] = None
     max_distance: Optional[float] = None
     spice_preference: Optional[str] = None
+    dietary_preference: Optional[str] = None
+    # Hard filters from the Find Food form
+    diet_types: Optional[List[str]] = None      # a main dish must carry ALL of these
+    spice_levels: Optional[List[str]] = None    # a main/starter dish must be available at ANY of these
+    dish_query: Optional[str] = None            # a specific dish the user wants, e.g. "biryani"
+    goal: Optional[str] = None
 
 
 class ScoreBreakdown(BaseModel):
@@ -192,6 +201,10 @@ class MealLine(BaseModel):
     quantity: int
     unit_price: float
     line_total: float
+    role: str = "main"
+    serves_total: int = 0
+    serves_each: int = 1
+    category: str = ""
 
 
 class MealCombinationOut(BaseModel):
@@ -200,6 +213,7 @@ class MealCombinationOut(BaseModel):
     remaining_budget: float
     budget_used_percent: float
     per_person: float
+    calories_per_person: int = 0
 
 
 class RecommendationOut(BaseModel):
@@ -209,5 +223,7 @@ class RecommendationOut(BaseModel):
     score: ScoreBreakdown
     diet_status: str
     explanation: List[str]
+    negative_reasons: List[str] = []
+    tags: List[str] = []
 
 TokenResponse.model_rebuild()

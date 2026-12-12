@@ -26,6 +26,7 @@ class User(Base):
     email = Column(String(180), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
     location = Column(String(120), default="Rawalpindi")
+    is_admin = Column(Boolean, default=False)
 
     # Diet / preference profile (optional, editable in Health & Diet page)
     goal = Column(String(60), default="General Healthy Eating")
@@ -83,10 +84,11 @@ class MenuItem(Base):
     carbs = Column(Float, default=0)
     sugar = Column(Float, default=0)
     sodium = Column(Float, default=0)
-    spice_level = Column(String(20), default="Mild")
+    spice_level = Column(String(20), default="Mild")      # primary / default level
+    spice_levels = Column(JSON, default=list)             # every level the dish can be served at, e.g. ["Medium","Spicy"]
     vegetarian = Column(Boolean, default=False)
     vegan = Column(Boolean, default=False)
-    dietary_tags = Column(JSON, default=list)
+    dietary_tags = Column(JSON, default=list)             # diet types, one or more: Vegetarian, High Protein ...
     allergens = Column(JSON, default=list)
     serving_size = Column(String(60), default="1 serving")
     serves_persons = Column(Integer, default=1)  # used by the budget optimizer for scaling
@@ -145,3 +147,26 @@ class Favorite(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="favorites")
+
+
+class RecommendationLog(Base):
+    """One row per Find Food request; powers the admin analytics page."""
+    __tablename__ = "recommendation_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    budget = Column(Float, default=0)
+    persons = Column(Integer, default=1)
+    result_count = Column(Integer, default=0)
+    top_score = Column(Float, default=0)
+    within_budget = Column(Boolean, default=True)
+    diet_compatible = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class CatalogMeta(Base):
+    """Key/value table; stores a fingerprint of the seeded catalog so a changed catalog.json re-seeds the database."""
+    __tablename__ = "catalog_meta"
+
+    key = Column(String(60), primary_key=True)
+    value = Column(String(200), default="")

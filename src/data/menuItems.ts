@@ -1,207 +1,190 @@
 import { DietaryPreference, DietaryRestriction, FoodCategory, FoodItem, MealType, SpiceLevel } from '../types';
-import { restaurants } from './restaurants';
-
-// Maps each food category to a default Meal Type tag used by the
-// Meal Type preference filter (Traditional / Chinese / Healthy / Fast
-// Food / BBQ / Continental / Bakery).
-const CATEGORY_TO_MEAL_TYPE: Partial<Record<FoodCategory, MealType>> = {
-  Biryani: 'Traditional', Karahi: 'Traditional', 'Roti/Naan': 'Traditional', Curry: 'Traditional',
-  BBQ: 'BBQ',
-  Chinese: 'Chinese',
-  Burger: 'Fast Food', Pizza: 'Fast Food', 'Fried Chicken': 'Fast Food', Sandwich: 'Fast Food',
-  Salad: 'Healthy', Wrap: 'Healthy',
-  Dessert: 'Bakery', Beverage: 'Continental', Rice: 'Traditional', Breakfast: 'Continental',
-};
+import { restaurants, RESTAURANT_DEFS } from './restaurants';
 
 // ---------------------------------------------------------------------------
-// DEMO MENU DATA
-// Nutrition values shown are demonstration data for prototype purposes only.
-// Actual values should be verified with restaurants/nutrition sources.
+// MENU DATA
+// Dish names, categories and serving sizes follow the restaurants' real
+// menus. PRICES ARE ESTIMATES (PKR) and NUTRITION VALUES are rough
+// demonstration figures derived from the dish category - verify before use.
+// Menu strings are "Name|CategoryCode|Price|ServesPersons" (see catalog/types.ts).
 // ---------------------------------------------------------------------------
 
-interface FoodTemplate {
-  name: string;
-  category: FoodCategory;
-  basePrice: number;
-  ingredients: string[];
-  calories: number;
-  protein: number;
-  fat: number;
-  carbs: number;
-  sugar: number;
-  sodium: number;
-  spiceLevel: SpiceLevel;
-  vegetarian: boolean;
-  vegan: boolean;
-  dietaryTags: DietaryPreference[];
-  allergens: DietaryRestriction[];
-  servingSize: string;
-  image: string;
+const CAT: Record<string, FoodCategory> = {
+  K: 'Karahi', B: 'BBQ', Bi: 'Biryani', Bu: 'Burger', P: 'Pizza', F: 'Fried Chicken', Ch: 'Chinese',
+  S: 'Sandwich', W: 'Wrap', Sa: 'Salad', R: 'Rice', Cu: 'Curry', N: 'Roti/Naan', D: 'Dessert',
+  Dr: 'Beverage', Br: 'Breakfast', Si: 'Sides',
+};
+
+const CATEGORY_TO_MEAL_TYPE: Record<FoodCategory, MealType> = {
+  Biryani: 'Traditional', Karahi: 'Traditional', 'Roti/Naan': 'Traditional', Curry: 'Traditional', BBQ: 'BBQ',
+  Chinese: 'Chinese', Burger: 'Fast Food', Pizza: 'Fast Food', 'Fried Chicken': 'Fast Food', Sandwich: 'Fast Food',
+  Salad: 'Healthy', Wrap: 'Healthy', Dessert: 'Bakery', Beverage: 'Continental', Rice: 'Traditional',
+  Breakfast: 'Continental', Sides: 'Fast Food',
+};
+
+interface Profile { cal: number; p: number; f: number; c: number; sugar: number; na: number; spice: SpiceLevel; ing: string[] }
+// nutrition per person-portion
+const PROFILE: Record<FoodCategory, Profile> = {
+  Karahi: { cal: 420, p: 34, f: 28, c: 8, sugar: 3, na: 760, spice: 'Spicy', ing: ['chicken', 'tomato', 'ginger', 'green chili'] },
+  BBQ: { cal: 360, p: 32, f: 22, c: 5, sugar: 1, na: 620, spice: 'Medium', ing: ['meat', 'yogurt', 'spices'] },
+  Biryani: { cal: 520, p: 24, f: 18, c: 66, sugar: 4, na: 780, spice: 'Medium', ing: ['basmati rice', 'meat', 'spices'] },
+  Burger: { cal: 640, p: 28, f: 34, c: 54, sugar: 8, na: 1000, spice: 'Medium', ing: ['bun', 'patty', 'lettuce', 'sauce'] },
+  Pizza: { cal: 340, p: 14, f: 13, c: 40, sugar: 5, na: 720, spice: 'Mild', ing: ['dough', 'cheese', 'toppings'] },
+  'Fried Chicken': { cal: 520, p: 30, f: 32, c: 24, sugar: 1, na: 900, spice: 'Medium', ing: ['chicken', 'breading'] },
+  Chinese: { cal: 520, p: 24, f: 20, c: 56, sugar: 8, na: 980, spice: 'Medium', ing: ['soy sauce', 'vegetables', 'noodles or chicken'] },
+  Sandwich: { cal: 430, p: 22, f: 18, c: 44, sugar: 5, na: 780, spice: 'Mild', ing: ['bread', 'filling', 'sauce'] },
+  Wrap: { cal: 460, p: 22, f: 20, c: 44, sugar: 4, na: 800, spice: 'Mild', ing: ['flatbread', 'filling', 'sauce'] },
+  Salad: { cal: 90, p: 3, f: 4, c: 10, sugar: 4, na: 220, spice: 'Mild', ing: ['cucumber', 'tomato', 'onion'] },
+  Rice: { cal: 420, p: 10, f: 10, c: 70, sugar: 3, na: 600, spice: 'Mild', ing: ['rice', 'vegetables'] },
+  Curry: { cal: 380, p: 20, f: 22, c: 24, sugar: 6, na: 720, spice: 'Medium', ing: ['gravy', 'spices', 'onion'] },
+  'Roti/Naan': { cal: 150, p: 4, f: 3, c: 28, sugar: 1, na: 220, spice: 'Mild', ing: ['wheat flour'] },
+  Dessert: { cal: 330, p: 5, f: 15, c: 44, sugar: 30, na: 160, spice: 'Mild', ing: ['sugar', 'milk', 'flour'] },
+  Beverage: { cal: 140, p: 0, f: 0, c: 34, sugar: 32, na: 20, spice: 'Mild', ing: ['water', 'sugar'] },
+  Breakfast: { cal: 480, p: 14, f: 20, c: 60, sugar: 12, na: 520, spice: 'Mild', ing: ['flour', 'egg', 'butter'] },
+  Sides: { cal: 300, p: 10, f: 16, c: 30, sugar: 2, na: 560, spice: 'Mild', ing: ['potato or chicken', 'oil'] },
+};
+
+const IMG: Record<FoodCategory, string> = {
+  Karahi: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600',
+  Biryani: 'https://images.unsplash.com/photo-1563379091339-03246963d96c?w=600',
+  BBQ: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600',
+  Burger: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600',
+  Pizza: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600',
+  'Fried Chicken': 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=600',
+  Chinese: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=600',
+  Sandwich: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=600',
+  Wrap: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600',
+  Salad: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600',
+  Rice: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?w=600',
+  Curry: 'https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?w=600',
+  'Roti/Naan': 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600',
+  Dessert: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=600',
+  Beverage: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=600',
+  Breakfast: 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=600',
+  Sides: 'https://images.unsplash.com/photo-1630384060421-cb20d0e0649d?w=600',
+};
+
+const NONVEG = /chicken|beef|mutton|lamb|fish|prawn|shrimp|kabab|kebab|tikka|boti|zinger|wing|pepperoni|sausage|fajita|seekh|nihari|paya|haleem|steak|bacon|keema|kofta|broast|krispo|nugget|patty|pulao kabab|sajji|chops|behari|tenders|strips|bhallay? no|shashlik|manchurian|szechuan|teriyaki|dynamite|roast|handi|qorma|rosh|nihari|big mac|mcchicken|mcarabia|tenderloin|ribeye|bolognese|lasagna|subway club|crispy chicken|loaded baked potato \(chicken\)/i;
+const VEG_OVERRIDE = /veg|paneer|margherita|cheese pizza|cheese burst|cheese lover|daal|dal\b|chana|aloo|palak|saag|fries|hummus|garlic bread|garlic knots|cheese sticks|onion rings|cheesy|baked potato \(cheesy|spring rolls|miso/i;
+const DAIRY = /cheese|cream|milk|butter|lassi|kheer|ice cream|raita|ghee|paneer|malai|yogurt|dahi|naan|shake|sundae|scoop|cake|pastry|brownie|donut|waffle|falooda|cappuccino|latte|mocha|hot chocolate|croissant|pizza|alfredo|lasagna|kulfi|gulab|rasmalai|halwa|zarda|barfi|panini|flurry|tiramisu|burger|mac|cinnamon|paratha|chocolate|makhani|pulao|carbonara|mayo|krusher|margarita/i;
+const GLUTEN = /roll|pasta|penne|fettuccine|lasagna|donut|cake|pastry|naan|roti|bread|chowmein|nugget|patty|burger|wrap|waffle|brownie|croissant|paratha|puri|samosa|sandwich|sub|pizza|bun|tart|muffin|pancake|bagel|panini|cookie|kulcha|calzone|zinger|crust|noodle|broast|strips|tenders|krispo|pad thai|dumpling/i;
+const EGG = /egg|anda|omelette|mayo|cake|brownie|pastry|donut|waffle|pancake|caesar|tiramisu|bagel|muffin|benedict|burger|nugget/i;
+const NUT = /pistachio|almond|nut|halwa|kheer|barfi|zarda|gulab|baklava|kulfi|falooda|rasmalai|gajar/i;
+const SEAFOOD = /fish|prawn|shrimp/i;
+const MEAT_BY_DEFAULT = new Set<FoodCategory>(['Karahi', 'BBQ', 'Fried Chicken', 'Biryani', 'Burger', 'Pizza', 'Chinese', 'Sandwich', 'Wrap', 'Curry']);
+const VEG_MAIN = /veg|paneer|margherita|cheese pizza|cheese burst|cheese lover|daal|dal\b|chana|aloo|palak|saag|miso/i;
+const VEG_DISH = /pasta|penne|fettuccine|alfredo|arrabbiata|daal|dal\b|palak|chana|aloo|paneer/i;
+
+// Dishes that a kitchen normally cooks mild / medium / hot on request
+const CUSTOMIZABLE = new Set<FoodCategory>(['Karahi', 'BBQ', 'Biryani', 'Burger', 'Pizza', 'Fried Chicken', 'Chinese', 'Sandwich', 'Wrap', 'Curry', 'Sides']);
+
+function hash(s: string): number {
+  let h = 7;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
 }
 
-const IMG = {
-  karahi: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600',
-  biryani: 'https://images.unsplash.com/photo-1563379091339-03246963d96c?w=600',
-  bbq: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600',
-  burger: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600',
-  pizza: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600',
-  fried: 'https://images.unsplash.com/photo-1626645738196-c2a7c87a8f58?w=600',
-  chinese: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=600',
-  sandwich: 'https://images.unsplash.com/photo-1509722747041-616f39b57569?w=600',
-  wrap: 'https://images.unsplash.com/photo-1626700051175-6818013e1d4f?w=600',
-  salad: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=600',
-  rice: 'https://images.unsplash.com/photo-1596797038530-2c107229654b?w=600',
-  curry: 'https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?w=600',
-  roti: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=600',
-  dessert: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?w=600',
-  drink: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=600',
-  breakfast: 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=600',
-};
-
-// Base templates by cuisine — combined per-restaurant to build a varied menu.
-const TEMPLATES: Record<string, FoodTemplate[]> = {
-  Pakistani: [
-    { name: 'Chicken Karahi', category: 'Karahi', basePrice: 1200, ingredients: ['chicken', 'tomato', 'ginger', 'garlic', 'green chili'], calories: 520, protein: 42, fat: 34, carbs: 10, sugar: 4, sodium: 780, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: 'Serves 2-3', image: IMG.karahi },
-    { name: 'Mutton Karahi', category: 'Karahi', basePrice: 1800, ingredients: ['mutton', 'tomato', 'yogurt', 'spices'], calories: 610, protein: 45, fat: 40, carbs: 8, sugar: 3, sodium: 820, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: 'Serves 2-3', image: IMG.karahi },
-    { name: 'Chicken Biryani', category: 'Biryani', basePrice: 350, ingredients: ['basmati rice', 'chicken', 'yogurt', 'spices'], calories: 480, protein: 22, fat: 16, carbs: 62, sugar: 5, sodium: 690, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: ['Balanced'], allergens: [], servingSize: '1 plate', image: IMG.biryani },
-    { name: 'Chapli Kebab', category: 'BBQ', basePrice: 450, ingredients: ['minced beef', 'onion', 'coriander', 'spices'], calories: 390, protein: 24, fat: 27, carbs: 8, sugar: 1, sodium: 640, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: '2 pieces', image: IMG.bbq },
-    { name: 'Seekh Kebab', category: 'BBQ', basePrice: 300, ingredients: ['minced beef', 'spices'], calories: 340, protein: 26, fat: 22, carbs: 4, sugar: 1, sodium: 560, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: '2 skewers', image: IMG.bbq },
-    { name: 'Dal Makhani', category: 'Curry', basePrice: 380, ingredients: ['black lentils', 'butter', 'cream'], calories: 320, protein: 12, fat: 18, carbs: 30, sugar: 4, sodium: 480, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: ['Balanced'], allergens: [], servingSize: '1 bowl', image: IMG.curry },
-    { name: 'Roti', category: 'Roti/Naan', basePrice: 50, ingredients: ['wheat flour'], calories: 120, protein: 3, fat: 2, carbs: 22, sugar: 0, sodium: 140, spiceLevel: 'Mild', vegetarian: true, vegan: true, dietaryTags: ['No Preference' as DietaryPreference], allergens: ['Gluten avoidance'], servingSize: '1 piece', image: IMG.roti },
-    { name: 'Naan', category: 'Roti/Naan', basePrice: 80, ingredients: ['flour', 'yogurt', 'butter'], calories: 260, protein: 6, fat: 9, carbs: 38, sugar: 2, sodium: 250, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Lactose intolerance'], servingSize: '1 piece', image: IMG.roti },
-    { name: 'Raita Salad', category: 'Salad', basePrice: 200, ingredients: ['cucumber', 'onion', 'yogurt'], calories: 90, protein: 3, fat: 2, carbs: 10, sugar: 4, sodium: 210, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: ['Low Sugar', 'Lower Fat'], allergens: ['Lactose intolerance'], servingSize: '1 bowl', image: IMG.salad },
-    { name: 'Soft Drink', category: 'Beverage', basePrice: 150, ingredients: ['carbonated water', 'sugar'], calories: 150, protein: 0, fat: 0, carbs: 39, sugar: 39, sodium: 20, spiceLevel: 'Mild', vegetarian: true, vegan: true, dietaryTags: [], allergens: [], servingSize: '345ml', image: IMG.drink },
-  ],
-  BBQ: [
-    { name: 'Malai Boti', category: 'BBQ', basePrice: 500, ingredients: ['chicken', 'cream', 'spices'], calories: 420, protein: 30, fat: 30, carbs: 5, sugar: 2, sodium: 610, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: ['Lactose intolerance'], servingSize: '6 pieces', image: IMG.bbq },
-    { name: 'Beef Tikka', category: 'BBQ', basePrice: 550, ingredients: ['beef', 'yogurt', 'spices'], calories: 380, protein: 33, fat: 24, carbs: 4, sugar: 1, sodium: 590, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: '6 pieces', image: IMG.bbq },
-    { name: 'Grilled Fish', category: 'BBQ', basePrice: 700, ingredients: ['fish', 'lemon', 'spices'], calories: 340, protein: 34, fat: 16, carbs: 3, sugar: 0, sodium: 520, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: ['High Protein', 'Lower Fat'], allergens: ['Seafood allergy'], servingSize: '1 fillet', image: IMG.bbq },
-  ],
-  Biryani: [
-    { name: 'Mutton Biryani', category: 'Biryani', basePrice: 450, ingredients: ['basmati rice', 'mutton', 'spices'], calories: 560, protein: 28, fat: 22, carbs: 60, sugar: 5, sodium: 720, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: '1 plate', image: IMG.biryani },
-    { name: 'Vegetable Pulao', category: 'Rice', basePrice: 250, ingredients: ['rice', 'mixed vegetables'], calories: 340, protein: 7, fat: 8, carbs: 58, sugar: 4, sodium: 420, spiceLevel: 'Mild', vegetarian: true, vegan: true, dietaryTags: ['Balanced'], allergens: [], servingSize: '1 plate', image: IMG.rice },
-  ],
-  Chinese: [
-    { name: 'Chicken Chowmein', category: 'Chinese', basePrice: 400, ingredients: ['noodles', 'chicken', 'vegetables', 'soy sauce'], calories: 470, protein: 24, fat: 16, carbs: 58, sugar: 6, sodium: 900, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: ['Balanced'], allergens: ['Gluten avoidance'], servingSize: '1 plate', image: IMG.chinese },
-    { name: 'Vegetable Fried Rice', category: 'Rice', basePrice: 350, ingredients: ['rice', 'vegetables', 'soy sauce'], calories: 380, protein: 8, fat: 10, carbs: 62, sugar: 3, sodium: 780, spiceLevel: 'Mild', vegetarian: true, vegan: true, dietaryTags: ['Balanced'], allergens: [], servingSize: '1 plate', image: IMG.rice },
-    { name: 'Sweet & Sour Chicken', category: 'Chinese', basePrice: 480, ingredients: ['chicken', 'bell pepper', 'pineapple', 'sauce'], calories: 510, protein: 26, fat: 20, carbs: 52, sugar: 18, sodium: 680, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: [], allergens: [], servingSize: '1 plate', image: IMG.chinese },
-    { name: 'Chili Chicken', category: 'Chinese', basePrice: 460, ingredients: ['chicken', 'chili', 'soy sauce'], calories: 440, protein: 28, fat: 22, carbs: 30, sugar: 6, sodium: 820, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: '1 plate', image: IMG.chinese },
-    { name: 'Hot & Sour Soup', category: 'Chinese', basePrice: 280, ingredients: ['vegetables', 'chicken stock', 'vinegar'], calories: 160, protein: 8, fat: 4, carbs: 20, sugar: 3, sodium: 700, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: ['Lower Fat'], allergens: [], servingSize: '1 bowl', image: IMG.chinese },
-  ],
-  Burgers: [
-    { name: 'Zinger Burger', category: 'Burger', basePrice: 450, ingredients: ['fried chicken fillet', 'bun', 'mayo', 'lettuce'], calories: 620, protein: 26, fat: 32, carbs: 56, sugar: 8, sodium: 980, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Egg allergy', 'Gluten avoidance'], servingSize: '1 burger', image: IMG.burger },
-    { name: 'Beef Cheese Burger', category: 'Burger', basePrice: 500, ingredients: ['beef patty', 'cheese', 'bun'], calories: 680, protein: 30, fat: 38, carbs: 48, sugar: 6, sodium: 1020, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: ['Lactose intolerance', 'Gluten avoidance'], servingSize: '1 burger', image: IMG.burger },
-    { name: 'Veggie Burger', category: 'Burger', basePrice: 380, ingredients: ['vegetable patty', 'bun', 'lettuce'], calories: 420, protein: 10, fat: 16, carbs: 54, sugar: 6, sodium: 690, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: ['Vegetarian' as DietaryPreference, 'Lower Fat'], allergens: ['Gluten avoidance'], servingSize: '1 burger', image: IMG.burger },
-    { name: 'Loaded Fries', category: 'Fried Chicken', basePrice: 350, ingredients: ['potato', 'cheese sauce', 'chicken bits'], calories: 560, protein: 14, fat: 30, carbs: 58, sugar: 3, sodium: 890, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Lactose intolerance'], servingSize: '1 box', image: IMG.fried },
-  ],
-  Pizza: [
-    { name: 'Chicken Fajita Pizza', category: 'Pizza', basePrice: 950, ingredients: ['dough', 'chicken', 'cheese', 'peppers'], calories: 720, protein: 32, fat: 30, carbs: 78, sugar: 6, sodium: 1050, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Lactose intolerance', 'Gluten avoidance'], servingSize: 'Medium, 4 slices', image: IMG.pizza },
-    { name: 'Vegetable Supreme Pizza', category: 'Pizza', basePrice: 850, ingredients: ['dough', 'cheese', 'mixed vegetables'], calories: 610, protein: 20, fat: 22, carbs: 76, sugar: 7, sodium: 900, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: ['Vegetarian' as DietaryPreference], allergens: ['Lactose intolerance', 'Gluten avoidance'], servingSize: 'Medium, 4 slices', image: IMG.pizza },
-    { name: 'Cheese Lovers Pizza', category: 'Pizza', basePrice: 900, ingredients: ['dough', '4 cheeses'], calories: 780, protein: 34, fat: 38, carbs: 72, sugar: 5, sodium: 1120, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: [], allergens: ['Lactose intolerance', 'Gluten avoidance'], servingSize: 'Medium, 4 slices', image: IMG.pizza },
-  ],
-  Turkish: [
-    { name: 'Adana Kebab', category: 'BBQ', basePrice: 650, ingredients: ['minced lamb', 'spices'], calories: 460, protein: 30, fat: 32, carbs: 6, sugar: 1, sodium: 700, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: [], servingSize: '1 skewer with rice', image: IMG.bbq },
-    { name: 'Turkish Pide', category: 'Curry', basePrice: 700, ingredients: ['flatbread', 'cheese', 'minced meat'], calories: 640, protein: 26, fat: 28, carbs: 66, sugar: 4, sodium: 880, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Lactose intolerance'], servingSize: '1 pide', image: IMG.roti },
-    { name: 'Mixed Mezze Platter', category: 'Salad', basePrice: 550, ingredients: ['hummus', 'baba ganoush', 'olives', 'pita'], calories: 380, protein: 10, fat: 18, carbs: 42, sugar: 5, sodium: 620, spiceLevel: 'Mild', vegetarian: true, vegan: true, dietaryTags: ['Balanced', 'Lower Fat'], allergens: ['Gluten avoidance'], servingSize: 'Sharing platter', image: IMG.salad },
-  ],
-  Cafe: [
-    { name: 'Grilled Chicken Sandwich', category: 'Sandwich', basePrice: 420, ingredients: ['chicken breast', 'bread', 'lettuce'], calories: 380, protein: 26, fat: 12, carbs: 40, sugar: 4, sodium: 640, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: ['High Protein', 'Lower Fat'], allergens: ['Gluten avoidance'], servingSize: '1 sandwich', image: IMG.sandwich },
-    { name: 'Chicken Caesar Wrap', category: 'Wrap', basePrice: 450, ingredients: ['chicken', 'tortilla', 'caesar dressing'], calories: 460, protein: 24, fat: 22, carbs: 40, sugar: 3, sodium: 720, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Egg allergy'], servingSize: '1 wrap', image: IMG.wrap },
-    { name: 'Greek Salad', category: 'Salad', basePrice: 480, ingredients: ['lettuce', 'feta', 'olives', 'tomato'], calories: 260, protein: 8, fat: 18, carbs: 14, sugar: 6, sodium: 480, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: ['Vegetarian' as DietaryPreference, 'Low Sugar', 'Lower Fat'], allergens: ['Lactose intolerance'], servingSize: '1 bowl', image: IMG.salad },
-    { name: 'Cappuccino', category: 'Beverage', basePrice: 320, ingredients: ['espresso', 'milk'], calories: 120, protein: 6, fat: 6, carbs: 10, sugar: 8, sodium: 90, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: [], allergens: ['Lactose intolerance'], servingSize: '1 cup', image: IMG.drink },
-    { name: 'Pancakes with Honey', category: 'Breakfast', basePrice: 480, ingredients: ['flour', 'egg', 'milk', 'honey'], calories: 520, protein: 12, fat: 16, carbs: 78, sugar: 30, sodium: 380, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Egg allergy', 'Lactose intolerance'], servingSize: '3 pancakes', image: IMG.breakfast },
-    { name: 'Chocolate Brownie', category: 'Dessert', basePrice: 380, ingredients: ['flour', 'chocolate', 'butter', 'egg'], calories: 460, protein: 6, fat: 24, carbs: 56, sugar: 38, sodium: 220, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Egg allergy', 'Nut allergy'], servingSize: '1 slice', image: IMG.dessert },
-  ],
-  Bakery: [
-    { name: 'Chicken Patty', category: 'Sandwich', basePrice: 150, ingredients: ['puff pastry', 'chicken'], calories: 320, protein: 12, fat: 18, carbs: 28, sugar: 3, sodium: 480, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance'], servingSize: '1 piece', image: IMG.sandwich },
-    { name: 'Fruit Tart', category: 'Dessert', basePrice: 280, ingredients: ['pastry', 'cream', 'seasonal fruit'], calories: 340, protein: 4, fat: 16, carbs: 46, sugar: 28, sodium: 140, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Lactose intolerance', 'Egg allergy'], servingSize: '1 tart', image: IMG.dessert },
-    { name: 'Bakery Fresh Croissant', category: 'Breakfast', basePrice: 180, ingredients: ['flour', 'butter'], calories: 280, protein: 5, fat: 15, carbs: 30, sugar: 5, sodium: 260, spiceLevel: 'Mild', vegetarian: true, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Lactose intolerance'], servingSize: '1 piece', image: IMG.breakfast },
-  ],
-  Vegetarian: [
-    { name: 'Paneer Tikka', category: 'BBQ', basePrice: 480, ingredients: ['paneer', 'yogurt', 'spices'], calories: 380, protein: 18, fat: 26, carbs: 12, sugar: 3, sodium: 520, spiceLevel: 'Medium', vegetarian: true, vegan: false, dietaryTags: ['Vegetarian' as DietaryPreference, 'High Protein'], allergens: ['Lactose intolerance'], servingSize: '6 pieces', image: IMG.bbq },
-    { name: 'Chana Chaat', category: 'Salad', basePrice: 220, ingredients: ['chickpeas', 'onion', 'tamarind'], calories: 260, protein: 10, fat: 4, carbs: 44, sugar: 6, sodium: 380, spiceLevel: 'Medium', vegetarian: true, vegan: true, dietaryTags: ['Vegan' as DietaryPreference, 'Lower Fat'], allergens: [], servingSize: '1 bowl', image: IMG.salad },
-    { name: 'Vegetable Biryani', category: 'Biryani', basePrice: 320, ingredients: ['rice', 'mixed vegetables', 'spices'], calories: 360, protein: 8, fat: 10, carbs: 60, sugar: 4, sodium: 460, spiceLevel: 'Medium', vegetarian: true, vegan: true, dietaryTags: ['Vegan' as DietaryPreference, 'Balanced'], allergens: [], servingSize: '1 plate', image: IMG.biryani },
-  ],
-  Seafood: [
-    { name: 'Grilled Prawns', category: 'BBQ', basePrice: 900, ingredients: ['prawns', 'garlic', 'lemon'], calories: 320, protein: 36, fat: 12, carbs: 4, sugar: 0, sodium: 640, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: ['High Protein', 'Lower Fat'], allergens: ['Seafood allergy'], servingSize: '8 pieces', image: IMG.bbq },
-    { name: 'Fish & Chips', category: 'Fried Chicken', basePrice: 650, ingredients: ['fish fillet', 'batter', 'potato'], calories: 640, protein: 28, fat: 34, carbs: 56, sugar: 2, sodium: 780, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Seafood allergy', 'Gluten avoidance'], servingSize: '1 plate', image: IMG.fried },
-    { name: 'Prawn Masala Curry', category: 'Curry', basePrice: 780, ingredients: ['prawns', 'tomato', 'spices'], calories: 380, protein: 32, fat: 18, carbs: 14, sugar: 4, sodium: 700, spiceLevel: 'Spicy', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: ['Seafood allergy'], servingSize: '1 bowl', image: IMG.curry },
-  ],
-  Continental: [
-    { name: 'Grilled Chicken Steak', category: 'BBQ', basePrice: 850, ingredients: ['chicken breast', 'herbs'], calories: 420, protein: 40, fat: 18, carbs: 6, sugar: 1, sodium: 560, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: ['High Protein', 'Lower Fat'], allergens: [], servingSize: '1 steak with side', image: IMG.bbq },
-    { name: 'Pasta Alfredo', category: 'Curry', basePrice: 620, ingredients: ['pasta', 'cream', 'cheese', 'chicken'], calories: 680, protein: 24, fat: 34, carbs: 66, sugar: 6, sodium: 780, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Lactose intolerance'], servingSize: '1 plate', image: IMG.curry },
-  ],
-  'Fast Food': [
-    { name: 'Crispy Fried Chicken (2pc)', category: 'Fried Chicken', basePrice: 480, ingredients: ['chicken', 'breading'], calories: 540, protein: 32, fat: 34, carbs: 22, sugar: 1, sodium: 900, spiceLevel: 'Medium', vegetarian: false, vegan: false, dietaryTags: ['High Protein'], allergens: ['Gluten avoidance'], servingSize: '2 pieces', image: IMG.fried },
-    { name: 'Club Sandwich', category: 'Sandwich', basePrice: 400, ingredients: ['chicken', 'egg', 'bread', 'mayo'], calories: 480, protein: 22, fat: 24, carbs: 42, sugar: 4, sodium: 760, spiceLevel: 'Mild', vegetarian: false, vegan: false, dietaryTags: [], allergens: ['Gluten avoidance', 'Egg allergy'], servingSize: '1 sandwich', image: IMG.sandwich },
-  ],
-};
-
-const CATEGORY_SERVES: Partial<Record<FoodCategory, number>> = {
-  Karahi: 3, Biryani: 1, BBQ: 3, Burger: 1, Pizza: 4, 'Fried Chicken': 2, Chinese: 2,
-  Sandwich: 1, Wrap: 1, Salad: 4, Rice: 2, Curry: 2, 'Roti/Naan': 1, Dessert: 1, Beverage: 1, Breakfast: 1,
-};
-
-function priceJitter(base: number, i: number): number {
-  const variance = ((i * 37) % 21) - 10; // deterministic -10..+10 percent-ish spread
-  return Math.max(50, Math.round((base + (base * variance) / 100) / 10) * 10);
-}
-
-function buildMenuForRestaurant(restaurantId: string, cuisines: string[], seedOffset: number): FoodItem[] {
-  const items: FoodItem[] = [];
-  const pool: FoodTemplate[] = [];
-  cuisines.forEach((c) => {
-    if (TEMPLATES[c]) pool.push(...TEMPLATES[c]);
-  });
-  // Always add a couple of generic staples for variety/roti/drinks if not present
-  if (!pool.some((t) => t.category === 'Roti/Naan')) pool.push(...TEMPLATES.Pakistani.filter((t) => t.category === 'Roti/Naan'));
-  if (!pool.some((t) => t.category === 'Beverage')) pool.push(...TEMPLATES.Pakistani.filter((t) => t.category === 'Beverage'));
-
-  // De-duplicate by name, cap at 12, floor at 8 by repeating pool if needed
-  const seen = new Set<string>();
-  const unique = pool.filter((t) => {
-    if (seen.has(t.name)) return false;
-    seen.add(t.name);
-    return true;
-  });
-
-  const count = Math.min(12, Math.max(8, unique.length));
-  for (let i = 0; i < count; i++) {
-    const t = unique[i % unique.length];
-    const idx = i + seedOffset;
-    items.push({
-      id: `${restaurantId}-f${i + 1}`,
-      restaurantId,
-      name: t.name,
-      description: `${t.name} made with ${t.ingredients.slice(0, 3).join(', ')}.`,
-      category: t.category,
-      mealType: CATEGORY_TO_MEAL_TYPE[t.category] || 'Traditional',
-      price: priceJitter(t.basePrice, idx),
-      ingredients: t.ingredients,
-      calories: t.calories,
-      protein: t.protein,
-      fat: t.fat,
-      carbs: t.carbs,
-      sugar: t.sugar,
-      sodium: t.sodium,
-      spiceLevel: t.spiceLevel,
-      vegetarian: t.vegetarian,
-      vegan: t.vegan,
-      dietaryTags: t.dietaryTags,
-      allergens: t.allergens,
-      servingSize: t.servingSize,
-      servesPersons: CATEGORY_SERVES[t.category] || 1,
-      image: t.image,
-      popular: idx % 4 === 0,
-    });
+function build(restaurantId: string, restaurantName: string, raw: string, index: number): FoodItem {
+  const [name, code, priceStr, servesStr, spiceStr, dietStr] = raw.split('|');
+  const category = CAT[code];
+  if (!category) throw new Error(`Unknown category ${code} in ${restaurantName}: ${raw}`);
+  const pr = PROFILE[category];
+  const k = 0.9 + (hash(name) % 21) / 100;
+  let { cal, p, f, c, sugar } = { cal: pr.cal, p: pr.p, f: pr.f, c: pr.c, sugar: pr.sugar };
+  if (/mutton|lamb|beef|chops/i.test(name)) { p += 2; f += 4; cal += 40; }
+  if (category === 'Beverage') {
+    if (/water|green tea|kahwa|jasmine|tea\b(?!.*chai)/i.test(name) && !/milk/i.test(name)) { cal = 5; c = 1; sugar = 0; }
+    else if (/chai|coffee|cappuccino|latte|mocha|hot chocolate/i.test(name)) { cal = 140; c = 16; sugar = 14; p = 5; f = 5; }
+    else if (/shake|krusher|falooda|lassi|juice|mint margarita|lemon|lime|margarita/i.test(name)) { cal = 220; c = 46; sugar = 40; p = 3; }
   }
-  return items;
+  // Meat-based by default: a dish in these categories is NOT vegetarian unless its name clearly says so
+  // (Veggie, Paneer, Margherita, Daal, Pasta ...). Being strict here keeps vegetarian filters trustworthy.
+  const noMeatCategory = category === 'Beverage' || category === 'Dessert' || category === 'Salad' || category === 'Roti/Naan';
+  const explicitMeat = NONVEG.test(name) && !VEG_MAIN.test(name);
+  const impliedMeat = MEAT_BY_DEFAULT.has(category) && !VEG_MAIN.test(name) && !VEG_DISH.test(name);
+  const nonVeg = noMeatCategory ? false : explicitMeat || impliedMeat;
+  const vegetarian = !nonVeg;
+  const dairy = DAIRY.test(name) && category !== 'Beverage' || /lassi|shake|latte|cappuccino|mocha|hot chocolate|krusher|milk/i.test(name);
+  const vegan = vegetarian && !dairy && !(category === 'Breakfast' && /egg|anda|paratha|puri/i.test(name)) && !EGG.test(name) || (vegetarian && category === 'Roti/Naan' && /^roti|tandoori roti|makai|khameeri/i.test(name));
+  const allergens: DietaryRestriction[] = [];
+  if (dairy) allergens.push('Lactose intolerance');
+  if (GLUTEN.test(name) || ['Burger', 'Pizza', 'Sandwich', 'Wrap', 'Roti/Naan'].includes(category)) allergens.push('Gluten avoidance');
+  if (EGG.test(name) && category !== 'Beverage') allergens.push('Egg allergy');
+  if (NUT.test(name)) allergens.push('Nut allergy');
+  if (SEAFOOD.test(name)) allergens.push('Seafood allergy');
+  const sodium = Math.round(pr.na * k);
+  const calories = Math.round(cal * k);
+  const protein = Math.round(p * k);
+  const fat = Math.round(f * k);
+  let tags: DietaryPreference[] = [];
+  if (vegetarian) tags.push('Vegetarian');
+  if (vegan) tags.push('Vegan');
+  if (protein >= 25) tags.push('High Protein');
+  if (fat <= 12) tags.push('Lower Fat');
+  if (sugar <= 6) tags.push('Low Sugar');
+  if (calories >= 280 && calories <= 650 && protein >= 15) tags.push('Balanced');
+  const serves = Math.max(1, parseInt(servesStr, 10) || 1);
+  // Optional explicit diet types written beside the dish: "...|Vegetarian/High Protein"
+  if (dietStr && dietStr.trim()) {
+    const listed = dietStr.split('/').map((x) => x.trim()).filter(Boolean) as DietaryPreference[];
+    tags = Array.from(new Set(listed.includes('Vegan') && !listed.includes('Vegetarian') ? [...listed, 'Vegetarian' as DietaryPreference] : listed));
+  }
+  const spice: SpiceLevel = /spicy|hot|zinger|chilli|chili|peri|masala|karahi|tikka|arrabbiata|szechuan|kung pao|dynamite|jalapeno|namkeen/i.test(name) ? (/karahi|hot|chilli|chili|dynamite|szechuan/i.test(name) ? 'Spicy' : 'Medium') : pr.spice === 'Spicy' && category !== 'Karahi' ? 'Medium' : pr.spice;
+  // Spice levels the dish can be served at (one or more). Explicit list beside the dish wins:
+  //   "Name|Cat|Price|Serves|Medium/Spicy|Vegetarian/High Protein"
+  let spiceLevels: SpiceLevel[];
+  if (spiceStr && spiceStr.trim()) {
+    spiceLevels = spiceStr.split('/').map((x) => x.trim()).filter((x): x is SpiceLevel => ['Mild', 'Medium', 'Spicy'].includes(x));
+  } else if (CUSTOMIZABLE.has(category)) {
+    spiceLevels = spice === 'Spicy' ? ['Medium', 'Spicy'] : spice === 'Medium' ? ['Mild', 'Medium'] : ['Mild'];
+  } else {
+    spiceLevels = [spice];
+  }
+  if (!spiceLevels.length) spiceLevels = [spice];
+  return {
+    id: `${restaurantId}-f${index + 1}`,
+    restaurantId,
+    name,
+    description: `${name} from ${restaurantName}${serves > 1 ? ` (serves about ${serves})` : ''}.`,
+    category,
+    mealType: CATEGORY_TO_MEAL_TYPE[category],
+    price: Math.round(parseFloat(priceStr)),
+    ingredients: pr.ing,
+    calories,
+    protein,
+    fat,
+    carbs: Math.round(c * k),
+    sugar: Math.round(sugar * k),
+    sodium,
+    spiceLevel: spiceLevels.includes(spice) ? spice : spiceLevels[0],
+    spiceLevels,
+    vegetarian: tags.includes('Vegetarian'),
+    vegan: tags.includes('Vegan'),
+    dietaryTags: tags,
+    allergens,
+    servingSize: serves > 1 ? `Serves ${serves}` : '1 person',
+    servesPersons: serves,
+    image: IMG[category],
+    popular: false,
+  };
 }
 
 function generateAllMenuItems(): FoodItem[] {
   const all: FoodItem[] = [];
-  restaurants.forEach((r, i) => {
-    all.push(...buildMenuForRestaurant(r.id, r.cuisines, i * 3));
+  RESTAURANT_DEFS.forEach((def, ri) => {
+    const r = restaurants[ri];
+    const raws = [...def.i];
+    // Every restaurant sells drinks; desi places sell bread. Add typical items if missing.
+    const hasCode = (code: string) => raws.some((x) => x.split('|')[1] === code);
+    if (!hasCode('Dr')) raws.push(`Soft Drink (345ml)|Dr|${100 + def.p * 25}|1`);
+    if ((hasCode('K') || hasCode('Cu')) && !hasCode('N')) raws.push('Roti|N|45|1', 'Naan|N|80|1');
+    const items = raws.map((raw, i) => build(r.id, r.name, raw, i));
+    // mark the first 3 main dishes as popular
+    let n = 0;
+    for (const it of items) {
+      if (!['Roti/Naan', 'Beverage', 'Salad', 'Dessert', 'Sides'].includes(it.category) && n < 3) { it.popular = true; n++; }
+    }
+    all.push(...items);
   });
   return all;
 }

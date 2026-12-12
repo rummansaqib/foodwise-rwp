@@ -1,8 +1,11 @@
 import {
-  FindFoodParams, FoodItem, HistoryItem, Recommendation, Restaurant, ScoreBreakdown, UserProfile,
+  FindFoodParams, FoodItem, HistoryItem, MealCombination, MealItemLine, Recommendation, Restaurant, ScoreBreakdown, UserProfile,
 } from '../types';
 import { checkDietCompatibility } from './dietEngine';
-import { optimizeMeal } from './budgetOptimizer';
+import { cheapestCoverCost, optimizeMeal, roleOf } from './budgetOptimizer';
+import {
+  buildConstraints, Constraint, itemSpiceLevels, matchesDish, passesAll, queryTokens, restaurantPasses,
+} from './filters';
 
 /**
  * FoodWise Recommendation Engine (frontend / offline-capable copy).
@@ -34,13 +37,33 @@ export function calculateFoodScore(food: FoodItem, profile: UserProfile) {
   if (profile.diet.dietaryPreference !== 'No Preference' && food.dietaryTags.includes(profile.diet.dietaryPreference)) {
     score = Math.min(20, score + 1);
   }
+  // Spice: a dish that cannot be served at the user's preferred level scores lower (soft preference)
+  const sp = profile.diet.spicePreference;
+  if (sp && sp !== 'No Preference' && roleOf(food.category) === 'main' && !itemSpiceLevels(food).includes(sp)) {
+    score = Math.max(2, score - 4);
+  }
   return { score, status, reasons };
 }
 
-export function calculateBudgetScore(mealTotal: number | null, budget: number): number {
+/** Per-person budget -> expected restaurant price tier (1 = cheap ... 4 = fine dining). */
+export function expectedPriceTier(budget: number, persons: number): 1 | 2 | 3 | 4 {
+  const pp = budget / Math.max(1, persons);
+  return pp < 450 ? 1 : pp < 1000 ? 2 : pp < 2000 ? 3 : 4;
+}
+
+/**
+ * Budget score (max 15) = how much of the budget the meal sensibly uses (max 7)
+ * + how well the restaurant's price tier matches the per-person budget (max 8).
+ * This is what makes different restaurants win at different budgets.
+ */
+export function calculateBudgetScore(
+  mealTotal: number | null, budget: number, priceLevel: number = 2, persons: number = 1,
+): number {
   if (mealTotal === null || mealTotal > budget) return 0;
-  const usage = mealTotal / budget;
-  return Math.round(Math.min(15, 8 + usage * 7));
+  const usage = Math.min(1, mealTotal / budget);
+  const diff = Math.abs(priceLevel - expectedPriceTier(budget, persons));
+  const tierFit = [8, 5, 2, 0][Math.min(3, diff)];
+  return Math.round(usage * 7 + tierFit);
 }
 
 export function calculateHealthScore(food: FoodItem, profile: UserProfile): number {
@@ -76,11 +99,11 @@ export function calculateDistanceScore(distance: number): number {
   return 1;
 }
 
-export function calculateVarietyScore(foodName: string, history: HistoryItem[]): number {
+export function calculateVarietyScore(foodName: string, history: HistoryItem[], distinctDishes = 1): number {
   const recentSame = history.filter((h) => h.foodName === foodName).length;
-  if (recentSame >= 2) return 1;
-  if (recentSame === 1) return 3;
-  return 5;
+  const historyPart = recentSame >= 2 ? 0 : recentSame === 1 ? 1 : 3; // max 3
+  const mealPart = distinctDishes >= 4 ? 2 : distinctDishes >= 2 ? 1 : 0; // max 2
+  return historyPart + mealPart;
 }
 
 export function generateExplanation(
@@ -130,49 +153,114 @@ interface GenerateParams {
   params: FindFoodParams;
 }
 
+export interface FindFoodResult {
+  results: Recommendation[];
+  /** Precise reason why nothing matched (null when there are results). */
+  message: string | null;
+}
+
+const ROLE_ORDER = ['main', 'bread', 'starter', 'salad', 'drink', 'dessert'];
+const rs = (n: number) => `Rs. ${Math.round(n).toLocaleString('en-US')}`;
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+/**
+ * Plans one meal from `pool`. With a dish query ("biryani") the meal is built around that dish:
+ *  - if the dish is a main course, every main of the meal is one of the matching dishes;
+ *  - if it is something else (raita, kheer, naan, a drink ...) it is added to a normally planned meal.
+ */
+export function planMealForDish(
+  pool: FoodItem[], budget: number, persons: number, query?: string,
+): { meal: MealCombination; required?: FoodItem } | null {
+  if (!query || !queryTokens(query).length) {
+    const meal = optimizeMeal(pool, budget, persons);
+    return meal ? { meal } : null;
+  }
+  const matches = pool.filter((m) => m.price > 0 && matchesDish(m, query));
+  if (!matches.length) return null;
+  const matchMains = matches.filter((m) => roleOf(m.category) === 'main');
+  if (matchMains.length) {
+    const ids = new Set(matchMains.map((m) => m.id));
+    const meal = optimizeMeal(pool.filter((m) => roleOf(m.category) !== 'main' || ids.has(m.id)), budget, persons);
+    return meal ? { meal } : null;
+  }
+  const req = [...matches].sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || a.price - b.price)[0];
+  const role = roleOf(req.category);
+  const per = Math.max(1, req.servesPersons || 1);
+  const qty = role === 'drink' || role === 'bread' ? persons : Math.ceil(persons / per);
+  const reqCost = qty * req.price;
+  const rest = pool.filter((m) => m.id !== req.id && !((role === 'drink' || role === 'bread') && roleOf(m.category) === role));
+  const base = optimizeMeal(rest, budget - reqCost, persons);
+  if (!base) return null;
+  const line: MealItemLine = { food: req, quantity: qty, lineTotal: reqCost, role, servings: qty * per };
+  const items = [...base.items, line].sort((a, b) => ROLE_ORDER.indexOf(a.role || 'main') - ROLE_ORDER.indexOf(b.role || 'main'));
+  const total = base.total + reqCost;
+  return {
+    required: req,
+    meal: {
+      items, total,
+      remainingBudget: Math.round(budget - total),
+      budgetUsedPercent: Math.round((total / budget) * 100),
+      perPerson: Math.round(total / persons),
+      caloriesPerPerson: Math.round((base.caloriesPerPerson ?? 0) + (qty * per * req.calories) / persons),
+    },
+  };
+}
+
+/** Restaurants that survive the list-level filters (area, cuisine, meal type, rating, distance). */
+function listFilters(params: FindFoodParams): { key: string; test: (r: Restaurant) => boolean }[] {
+  const f: { key: string; test: (r: Restaurant) => boolean }[] = [];
+  if (params.area && params.area !== 'Rawalpindi') f.push({ key: 'area', test: (r) => r.area === params.area });
+  if (params.cuisines?.length) f.push({ key: 'cuisine', test: (r) => r.cuisines.some((c) => params.cuisines!.includes(c)) });
+  if (params.mealTypes?.length) f.push({ key: 'mealType', test: (r) => r.mealTypes.some((m) => params.mealTypes!.includes(m)) });
+  if (params.minRating) f.push({ key: 'rating', test: (r) => r.rating >= params.minRating! });
+  if (params.maxDistance && params.maxDistance !== 'Any') f.push({ key: 'distance', test: (r) => r.distance <= (params.maxDistance as number) });
+  return f;
+}
+
+export function findFood({ restaurants, menuItems, profile, history, params }: GenerateParams): FindFoodResult {
+  const results = generateRecommendations({ restaurants, menuItems, profile, history, params });
+  return {
+    results,
+    message: results.length ? null : diagnoseNoMatch({ restaurants, menuItems, profile, history, params }),
+  };
+}
+
 export function generateRecommendations({ restaurants, menuItems, profile, history, params }: GenerateParams): Recommendation[] {
   const { budget, persons } = params;
   const results: Recommendation[] = [];
+  const cons = buildConstraints(profile, params);
 
   let candidateRestaurants = restaurants.filter((r) => r.isOpen);
-  if (params.area && params.area !== 'Rawalpindi') {
-    candidateRestaurants = candidateRestaurants.filter((r) => r.area === params.area);
-  }
-  if (params.cuisines?.length) {
-    candidateRestaurants = candidateRestaurants.filter((r) => r.cuisines.some((c) => params.cuisines!.includes(c)));
-  }
-  if (params.minRating) {
-    candidateRestaurants = candidateRestaurants.filter((r) => r.rating >= params.minRating!);
-  }
-  if (params.maxDistance && params.maxDistance !== 'Any') {
-    candidateRestaurants = candidateRestaurants.filter((r) => r.distance <= (params.maxDistance as number));
-  }
+  for (const f of listFilters(params)) candidateRestaurants = candidateRestaurants.filter(f.test);
 
   for (const restaurant of candidateRestaurants) {
-    let items = menuItems.filter((m) => m.restaurantId === restaurant.id);
-    if (!items.length) continue;
+    const allItems = menuItems.filter((m) => m.restaurantId === restaurant.id);
+    if (!allItems.length) continue;
 
-    // Rule: hard-filter out foods that are dietary incompatible when ranking best food
-    const sorted = [...items].sort((a, b) => {
-      const aStatus = checkDietCompatibility(a, profile.diet).status;
-      const bStatus = checkDietCompatibility(b, profile.diet).status;
+    // Hard rules: allergens / vegetarian / vegan, the chosen diet types and spice levels
+    const items = allItems.filter((m) => passesAll(m, cons));
+    if (!items.some((m) => roleOf(m.category) === 'main')) continue;
+
+    const plan = planMealForDish(items, budget, persons, params.dishQuery);
+    if (!plan) continue; // cannot feed this group within the budget (or does not serve the searched dish)
+    const meal = plan.meal;
+
+    // The recommended "lead dish" is the best main course of the planned meal
+    const mealMains = meal.items.filter((l) => l.role === 'main').map((l) => l.food);
+    const bestFood = [...(mealMains.length ? mealMains : items)].sort((a, b) => {
       const penalty = { incompatible: 2, warning: 1, compatible: 0 } as const;
-      return penalty[aStatus] - penalty[bStatus] || b.protein - a.protein;
-    });
-    const bestFood = sorted[0];
-    const { status: dietStatus } = checkDietCompatibility(bestFood, profile.diet);
-
-    const meal = optimizeMeal(items, budget, persons);
-    if (!meal) continue; // Optimization: skip restaurants that can't fit the budget/group
+      return penalty[checkDietCompatibility(a, profile.diet).status] - penalty[checkDietCompatibility(b, profile.diet).status]
+        || b.protein - a.protein || b.price - a.price;
+    })[0];
 
     const preference = calculatePreferenceScore(restaurant, profile);
     const { score: dietScore } = calculateFoodScore(bestFood, profile);
-    const budgetScore = calculateBudgetScore(meal.total, budget);
+    const budgetScore = calculateBudgetScore(meal.total, budget, restaurant.priceLevel, persons);
     const health = calculateHealthScore(bestFood, profile);
     const historyScore = calculateHistoryScore(restaurant.name, history);
     const rating = calculateRatingScore(restaurant.rating);
     const distance = calculateDistanceScore(restaurant.distance);
-    const variety = calculateVarietyScore(bestFood.name, history);
+    const variety = calculateVarietyScore(bestFood.name, history, new Set(meal.items.map((l) => l.food.id)).size);
 
     const total = preference + dietScore + budgetScore + health + historyScore + rating + distance + variety;
 
@@ -181,12 +269,23 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
       rating, distance, variety, total: Math.round(total),
     };
 
+    const explanation = generateExplanation(restaurant, bestFood, meal.total, profile, history, budget, persons);
+    if (params.dishQuery && queryTokens(params.dishQuery).length) {
+      const hit = plan.required ?? mealMains.find((m) => matchesDish(m, params.dishQuery!)) ?? bestFood;
+      explanation.unshift(`Has "${hit.name}" for your search "${params.dishQuery.trim()}"`);
+    }
+    if (params.dietTypes?.length) explanation.push(`Main dishes are ${params.dietTypes.join(' + ')}`);
+    if (params.spiceLevels?.length) {
+      const lv = itemSpiceLevels(bestFood).filter((s) => params.spiceLevels!.includes(s));
+      if (lv.length) explanation.push(`Available ${lv.join(' / ')}`);
+    }
+
     results.push({
       restaurant,
       food: bestFood,
       meal,
       score,
-      explanation: generateExplanation(restaurant, bestFood, meal.total, profile, history, budget, persons),
+      explanation,
       negativeReasons: generateNegativeReasons(restaurant, bestFood, meal.total, profile, history, budget),
       tags: [],
     });
@@ -206,4 +305,135 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
   }
 
   return results;
+}
+
+/**
+ * Explains, in plain words and as precisely as possible, WHY a search returned nothing.
+ * The checks follow the same order as the engine, so the first stage that empties the
+ * list is the one that is reported.
+ */
+export function diagnoseNoMatch({ restaurants, menuItems, profile, params }: GenerateParams): string {
+  const { budget, persons } = params;
+  if (!(budget > 0)) return 'Please enter a total budget greater than 0.';
+  if (!(persons > 0)) return 'Please enter the number of persons (at least 1).';
+
+  const open = restaurants.filter((r) => r.isOpen);
+  if (!open.length) return 'There are no open restaurants in the database yet. An administrator needs to add restaurants first.';
+
+  const unique = (a: string[]) => Array.from(new Set(a)).sort();
+  const cuisinesIn = (rs_: Restaurant[]) => unique(rs_.flatMap((r) => r.cuisines));
+  const areasIn = (rs_: Restaurant[]) => unique(rs_.map((r) => r.area));
+
+  let pool = open;
+  const step = (keys: string[]) => {
+    for (const f of listFilters(params).filter((x) => keys.includes(x.key))) pool = pool.filter(f.test);
+  };
+
+  // 1. area
+  step(['area']);
+  if (!pool.length) {
+    return `No restaurant in the database is located in "${params.area}". Areas that have restaurants: ${areasIn(open).join(', ')}.`;
+  }
+  // 2. cuisine
+  const before = pool;
+  step(['cuisine']);
+  if (!pool.length) {
+    const wanted = params.cuisines ?? [];
+    const missing = wanted.filter((c) => !open.some((r) => r.cuisines.includes(c)));
+    if (missing.length) {
+      return `No restaurant in the database serves ${missing.join(' / ')} food, so there is nothing to show for it. Cuisines that have restaurants: ${cuisinesIn(open).join(', ')}.`;
+    }
+    const where = areasIn(open.filter((r) => r.cuisines.some((c) => wanted.includes(c))));
+    return `No ${wanted.join(' / ')} restaurant found in ${params.area}. ${wanted.join(' / ')} restaurants are in: ${where.join(', ')}.`;
+  }
+  void before;
+  // 3. meal type
+  step(['mealType']);
+  if (!pool.length) return `No restaurant matching your location and cuisine offers the "${(params.mealTypes ?? []).join(' / ')}" meal type. Remove the meal type filter or pick another.`;
+  // 4. rating
+  step(['rating']);
+  if (!pool.length) {
+    const best = Math.max(...open.map((r) => r.rating));
+    return `No restaurant has a rating of ${params.minRating?.toFixed(1)} or higher with your other filters. The highest rating in the database is ${best.toFixed(1)}. Lower the minimum rating.`;
+  }
+  // 5. distance
+  const poolBeforeDistance = pool;
+  step(['distance']);
+  if (!pool.length) {
+    const nearest = Math.min(...poolBeforeDistance.map((r) => r.distance));
+    return `No matching restaurant is within ${params.maxDistance} km. The nearest one (with your other filters) is ${nearest.toFixed(1)} km away. Increase the maximum distance.`;
+  }
+
+  const itemsOf = (r: Restaurant) => menuItems.filter((m) => m.restaurantId === r.id);
+  const cons: Constraint[] = buildConstraints(profile, params);
+
+  // 6. diet and spice (hard filters)
+  const passing = pool.filter((r) => restaurantPasses(itemsOf(r), cons));
+  if (!passing.length && cons.length) {
+    const alone = cons.map((c) => ({ c, n: pool.filter((r) => restaurantPasses(itemsOf(r), [c])).length }));
+    const dead = alone.filter((a) => a.n === 0);
+    const mainsOf = pool.flatMap((r) => itemsOf(r)).filter((m) => roleOf(m.category) === 'main');
+    if (dead.length) {
+      const d = dead[0].c;
+      let hint = '';
+      if (d.kind === 'spice') hint = ` Spice levels available at these restaurants: ${unique(mainsOf.flatMap((m) => itemSpiceLevels(m))).join(', ')}.`;
+      if (d.kind === 'diet') hint = ` Diet types available: ${unique(mainsOf.flatMap((m) => m.dietaryTags)).join(', ')}.`;
+      return `None of the ${plural(pool.length, 'matching restaurant')} serves a main dish with ${dead.map((x) => x.c.label).join(' and ')}.${hint}`;
+    }
+    const drops = cons.map((c) => ({ c, n: pool.filter((r) => restaurantPasses(itemsOf(r), cons.filter((x) => x !== c))).length }))
+      .sort((a, b) => b.n - a.n);
+    const top = drops[0];
+    return `No restaurant has a main dish that satisfies all of: ${cons.map((c) => c.label).join(', ')}. Each works on its own, but not together. Removing ${top.c.label} would give ${plural(top.n, 'restaurant')}.`;
+  }
+
+  // 7. searched dish
+  const q = params.dishQuery?.trim();
+  let candidates = passing;
+  if (q && queryTokens(q).length) {
+    const hasDish = (r: Restaurant) => itemsOf(r).some((m) => passesAll(m, cons) && matchesDish(m, q));
+    candidates = passing.filter(hasDish);
+    if (!candidates.length) {
+      const anyInPool = pool.filter((r) => itemsOf(r).some((m) => matchesDish(m, q))).length;
+      const anyInDb = open.filter((r) => itemsOf(r).some((m) => matchesDish(m, q))).length;
+      if (anyInPool) {
+        return `"${q}" is on the menu at ${plural(anyInPool, 'matching restaurant')}, but not in a form that fits your diet / spice choices (${cons.map((c) => c.label).join(', ') || 'filters'}). Relax those filters to see it.`;
+      }
+      if (anyInDb) {
+        return `"${q}" is available at ${plural(anyInDb, 'restaurant')} in the database, but none of them matches your area / cuisine / rating / distance filters. Relax those filters to see it.`;
+      }
+      return `No dish matching "${q}" exists in the database yet. Try another dish name, for example Biryani, Karahi, Burger, Pizza or BBQ.`;
+    }
+  }
+
+  // 8. budget and group size
+  const feed = (r: Restaurant, p: number): number | null => {
+    let pool_ = itemsOf(r).filter((m) => passesAll(m, cons));
+    let extra = 0;
+    if (q && queryTokens(q).length) {
+      const matches = pool_.filter((m) => matchesDish(m, q));
+      const mm = matches.filter((m) => roleOf(m.category) === 'main');
+      if (mm.length) pool_ = pool_.filter((m) => roleOf(m.category) !== 'main' || mm.includes(m));
+      else if (matches.length) {
+        const req = [...matches].sort((a, b) => a.price - b.price)[0];
+        const role = roleOf(req.category);
+        extra = (role === 'drink' || role === 'bread' ? p : Math.ceil(p / Math.max(1, req.servesPersons || 1))) * req.price;
+      }
+    }
+    const c = cheapestCoverCost(pool_, p);
+    return c === null ? null : c + extra;
+  };
+  const costs = candidates.map((r) => ({ r, c: feed(r, persons) })).filter((x): x is { r: Restaurant; c: number } => x.c !== null)
+    .sort((a, b) => a.c - b.c);
+  if (costs.length && costs[0].c > budget) {
+    const cheapest = costs[0];
+    let maxP = 0;
+    for (let p = persons - 1; p >= 1; p--) {
+      if (candidates.some((r) => { const c = feed(r, p); return c !== null && c <= budget; })) { maxP = p; break; }
+    }
+    const advice = maxP
+      ? `Increase the budget to at least ${rs(cheapest.c)} or reduce the group to ${plural(maxP, 'person')}.`
+      : `Increase the budget to at least ${rs(cheapest.c)}.`;
+    return `Budget too low: the cheapest meal for ${plural(persons, 'person')} among the ${plural(candidates.length, 'matching restaurant')} costs about ${rs(cheapest.c)} (${cheapest.r.name}), but your budget is ${rs(budget)}. ${advice}`;
+  }
+  return 'No meal could be planned with these settings. Try changing the budget or the number of persons.';
 }

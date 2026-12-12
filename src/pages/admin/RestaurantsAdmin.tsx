@@ -6,8 +6,7 @@ import Badge from '../../components/Badge';
 import Modal from '../../components/Modal';
 import { CuisineType, MealType, Restaurant, RwpArea } from '../../types';
 
-const AREAS: RwpArea[] = ['Saddar', 'Commercial Market', 'Bahria Town', 'PWD', 'Chaklala', 'Satellite Town', 'Raja Bazaar', 'Murree Road', 'Scheme 3', 'Bahria Phase 4', '6th Road'];
-const CUISINES: CuisineType[] = ['Pakistani', 'Chinese', 'Fast Food', 'BBQ', 'Burgers', 'Pizza', 'Desi', 'Biryani', 'Turkish', 'Continental', 'Cafe', 'Bakery', 'Seafood', 'Vegetarian'];
+const AREAS: RwpArea[] = ['Saddar', 'Commercial Market', 'Bahria Town', 'PWD', 'Chaklala', 'Satellite Town', 'Raja Bazaar', 'Murree Road', 'Scheme 3', 'Bahria Phase 4', '6th Road', 'Westridge', 'Peshawar Road', 'Adiala Road', 'Blue Area', 'F-6', 'F-7', 'F-10', 'G-9'];
 const MEAL_TYPES: MealType[] = ['Traditional', 'Chinese', 'Healthy', 'Fast Food', 'BBQ', 'Continental', 'Bakery'];
 
 const BLANK: Restaurant = {
@@ -87,6 +86,16 @@ function RestaurantForm({
 }: { initial: Restaurant; onSave: (r: Restaurant) => void; onCancel: () => void }) {
   const [form, setForm] = useState<Restaurant>(initial);
 
+  const { restaurants: allRestaurants } = useApp();
+  const [newCuisine, setNewCuisine] = useState('');
+  const CUISINES: CuisineType[] = Array.from(new Set([...allRestaurants.flatMap((r) => r.cuisines), ...form.cuisines])).sort();
+  const addCuisine = () => {
+    const c = newCuisine.trim().replace(/\s+/g, ' ');
+    if (!c) return;
+    const existing = CUISINES.find((x) => x.toLowerCase() === c.toLowerCase());
+    setForm({ ...form, cuisines: form.cuisines.includes(existing ?? c) ? form.cuisines : [...form.cuisines, existing ?? c] });
+    setNewCuisine('');
+  };
   const toggleArr = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
   return (
@@ -118,6 +127,12 @@ function RestaurantForm({
             <button key={c} onClick={() => setForm({ ...form, cuisines: toggleArr(form.cuisines, c) })} className={`text-xs px-2.5 py-1 rounded-full border ${form.cuisines.includes(c) ? 'bg-emerald-700 text-white border-emerald-700' : 'border-charcoal/15'}`}>{c}</button>
           ))}
         </div>
+        <div className="flex gap-2 mt-2">
+          <input value={newCuisine} onChange={(e) => setNewCuisine(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCuisine(); } }}
+            placeholder="New cuisine, e.g. Turkish" className="input" />
+          <button type="button" onClick={addCuisine} className="text-xs font-medium border border-emerald-200 text-emerald-700 rounded-lg px-3 hover:bg-emerald-50">Add</button>
+        </div>
+        <p className="text-[11px] text-charcoal/50 mt-1">A new cuisine appears in the Find Food filters as soon as this restaurant is saved.</p>
       </Field>
       <Field label="Meal Types">
         <div className="flex flex-wrap gap-1.5">

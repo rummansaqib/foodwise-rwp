@@ -7,65 +7,73 @@ FoodWise helps a user decide what to eat based on budget, group size,
 preferences, dietary goals, health restrictions, eating history, restaurant
 ratings, distance, and context — not just a restaurant directory.
 
-This repository contains three things:
+This repository contains the web app, a FastAPI backend with a database,
+an API gateway, and an Android (Capacitor) wrapper.
 
-```
-foodwise-rwp/
-├── src/            React + TypeScript + Vite + Tailwind frontend (works standalone, no backend needed)
-├── backend/        FastAPI + SQLite (or PostgreSQL) backend — real accounts, real database, real AI modules
-├── capacitor.config.ts, ANDROID_SETUP.md   Wraps the frontend as a native Android app
-```
+## Run the complete system locally (one command)
 
-## Quick start (web app only — zero setup)
+You need **Python 3.9+** and **Node.js 18+** installed. Then, in this folder:
 
 ```bash
-npm install
-npm run dev
+python start.py          # Windows: double-click run.bat   |   macOS/Linux: ./run.sh
 ```
 
-Open the printed localhost URL. Everything works immediately with a
-bundled demo dataset (22 restaurants, 180+ menu items, seeded reviews and
-history) stored in your browser's localStorage — no backend, no database,
-no API keys required. Use the **Prototype Demo Mode** switch in the top
-nav to flip between the User app and the Admin dashboard.
+The first run creates a virtual environment, installs everything, builds the
+web app, creates and seeds the database, and starts all services. Open
+**http://127.0.0.1:8080**.
 
+```
+ Browser / Android app
+        │
+        ▼
+ API Gateway  :8080   serves the web app, proxies /api/* , rate-limits, logs, request IDs
+        │
+        ▼
+ FastAPI backend :8000   JWT auth, roles, recommendation engine, admin API   (Swagger: /docs)
+        │
+        ▼
+ SQLite database (backend/foodwise.db)  — swap to PostgreSQL with DATABASE_URL
+```
+
+| Account | Login | Can do |
+|---|---|---|
+| User | `demo@foodwise.pk` / `password123` | Find Food (server engine), history, favorites, reviews |
+| Admin | `admin@foodwise.pk` / `admin12345` | Everything above + real admin panel (switch **Admin** in the top bar) |
+
+Options: `python start.py --dev` (adds Vite hot-reload on :5173), `--reseed` (reset database), `--rebuild`.
+Stop with Ctrl+C.
+
+### Three ways to run it
+
+| Mode | How | Data |
+|---|---|---|
+| **Full stack** | `python start.py` | Real accounts, database, server-side AI, admin panel |
+| **Standalone demo** | `npm install && npm run dev` (no backend) | Bundled dataset in browser localStorage |
+| **GitHub Pages** | see `GITHUB_DEPLOY.md` | Same standalone demo, auto-detects no backend |
+
+The frontend detects the backend automatically; if it is unreachable the app
+falls back to the offline demo dataset, so it never breaks.
+
+### Configuration
+* `backend/.env` (copy from `backend/.env.example`): `FOODWISE_SECRET_KEY`, `DATABASE_URL`, `FOODWISE_CORS_ORIGINS`.
+* Gateway env vars: `GATEWAY_RATE_LIMIT`, `GATEWAY_AUTH_RATE_LIMIT`, `FOODWISE_BACKEND_URL` (see `gateway/gateway.py`).
+* Frontend `.env`: `VITE_API_BASE_URL` (see `.env.example`; default `/api`).
+
+### Tests
 ```bash
-npm run build      # production build -> dist/
-npm run preview    # preview the production build locally
+cd backend && pip install -r requirements-dev.txt && pytest          # 18 API tests
+cd .. && pytest gateway/tests                                         # 5 gateway tests
+npx tsx scripts/export_catalog.ts                                     # regenerate backend/data/catalog.json from the frontend dataset
 ```
 
-## Publishing it live (GitHub Pages)
-
-See `GITHUB_DEPLOY.md` for the exact copy-paste steps — a GitHub Actions
-workflow (`.github/workflows/deploy.yml`) is already included, so once the
-repo is pushed and Pages is turned on, every `git push` auto-deploys to a
-shareable `https://<username>.github.io/<repo-name>/` link.
-
-## Adding the real backend (real accounts, real database)
-
-```bash
-cd backend
-python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-python -m app.seed_data
-uvicorn app.main:app --reload --port 8000
+### Project layout
 ```
-
-Then, in the project root, create `.env` (see `.env.example`):
-
+src/        React + TypeScript + Vite + Tailwind frontend
+backend/    FastAPI app (routers, models, AI modules), seed data, tests, schema.sql
+gateway/    API gateway (reverse proxy + static hosting + rate limiting)
+scripts/    export_catalog.ts  (single source of truth for the demo dataset)
+start.py    one-command launcher  (run.bat / run.sh wrap it)
 ```
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-Restart `npm run dev`. The app detects the backend automatically:
-- **Signed in** (via the Account page) → real accounts, real database,
-  real saved history/favorites/reviews (backend/app/routers, SQLite by default).
-- **Not signed in, or backend unreachable** → falls back to the local demo
-  dataset automatically, so the app never breaks.
-
-Demo login once seeded: `demo@foodwise.pk` / `password123`.
-
-Full backend details: `backend/README.md`. Raw SQL schema: `backend/schema.sql`.
 
 ## Running it on Android / Android Studio
 
@@ -79,12 +87,14 @@ Being upfront about this matters for an FYP defense:
 
 | Area | What it actually is |
 |---|---|
-| Recommendation engine | Real, running weighted-scoring code (`src/ai/recommendationEngine.ts`, ported 1:1 to `backend/app/ai/recommendation_engine.py`), not a mock. Documented as rules + optimization + a scikit-learn TF-IDF/cosine-similarity personalization signal, structured so a trained ranking model could replace the scoring step later. |
+| Recommendation engine | Real, running weighted-scoring code (`src/ai/recommendationEngine.ts`, ported to `backend/app/ai/recommendation_engine.py`, which adds a small TF-IDF taste nudge), not a mock. Documented as rules + optimization + a scikit-learn TF-IDF/cosine-similarity personalization signal, structured so a trained ranking model could replace the scoring step later. |
 | Budget optimizer | Real greedy constructive algorithm, not hardcoded results — try different budgets/persons and it recomputes. |
-| Auth | Real bcrypt password hashing + JWT when the backend is connected. Demo Mode (User/Admin switch) intentionally has no login, matching the project's stated "simplified demonstration mode" scope. |
+| Auth | Real bcrypt password hashing + JWT when the backend is connected, with role-based access (`users.is_admin`; all `/admin/*` routes return 403 for normal users). Without the backend, the User/Admin switch is a login-free local demo. |
+| API gateway | Real reverse proxy (`gateway/gateway.py`): rate limiting, request IDs, logging, static hosting. Single-process, in-memory limiter — fine for one machine; use nginx/Kong plus Redis for production scale. |
 | Database | Real SQLite (swap `DATABASE_URL` for PostgreSQL any time — see `backend/README.md`) when connected; localStorage when running standalone. |
 | Sentiment analysis | Real rule-based aspect sentiment (lexicon + keyword matching), not a trained transformer — documented as swappable for one later. |
 | Restaurant dataset | Demo data, clearly labeled as such throughout the UI — not a claim of covering every real Rawalpindi restaurant. |
+| Known limitation | The headline "best food" and the group meal are computed independently, so the best food may not appear in the meal. |
 | Nutrition figures | Demonstration data, labeled as such — not verified nutritional facts. |
 
 ## Tech stack
@@ -127,3 +137,30 @@ VITE_BASE_PATH=/your-sub-path/ npm run build
 ```
 
 Leave it unset (defaults to `/`) when deploying to your own domain's root.
+
+
+## Data format: spice levels and diet types (multi-valued)
+
+Every dish carries **one or more** spice levels and diet types, written side by side in the catalog:
+
+```
+Name|Category|Price|Serves|SpiceLevels|DietTypes
+Chicken Karahi (Half)|K|1700|2|Medium/Spicy|High Protein/Low Sugar
+```
+
+The full menu with these columns is in `docs/menu_catalog.csv`. Rules used by the engine:
+selected **diet types** must ALL be satisfied by the main dish; selected **spice levels** match if ANY applies.
+Filters, cuisines, areas and meal types shown on screen are derived from the database, so a cuisine
+appears only when at least one restaurant has it (currently every shown cuisine has at least 4 restaurants,
+(Biryani and Chinese have 5 each)). Add a restaurant with a new cuisine in Admin → Restaurants and it appears automatically.
+
+## Search within your budget
+
+After setting budget and persons, type a dish ("biryani", "karahi", "kheer") in *Craving something specific?*.
+If nothing fits, the message says exactly why (no restaurant for that cuisine/area, diet or spice combination impossible,
+dish not on any menu, rating/distance too strict, or budget too low with the minimum amount needed).
+
+## Privacy of reviews
+
+Reviews and ratings are personal: a user only sees their own (`GET /reviews/mine`), they do not change the restaurant's
+public rating, and only the admin can see all reviews. After login/sign-up the app opens the Find Food page.

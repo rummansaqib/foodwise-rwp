@@ -1,21 +1,22 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from pydantic import BaseModel
+"""Admin API. Every route requires a signed-in user with users.is_admin = true."""
+from datetime import datetime, timedelta
 from typing import List, Optional
 
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
+
 from app.core.database import get_db
-from app.models.db_models import Restaurant, MenuItem, User, Review, HistoryItem
-from app.schemas.schemas import RestaurantOut, MenuItemOut
+from app.core.security import require_admin
+from app.models.db_models import Restaurant, MenuItem, User, Review, HistoryItem, RecommendationLog, Favorite
+from app.schemas.schemas import RestaurantOut, MenuItemOut, ReviewOut
+from app.routers.reviews_router import _to_out
 
-router = APIRouter(prefix="/admin", tags=["admin"])
-
-# NOTE: The FYP prototype uses simplified Demo Mode role-switching on the
-# frontend (no separate admin login) as specified in the project scope.
-# These endpoints are intentionally open for demo/grading convenience;
-# a production deployment would add an `is_admin` flag on User and a
-# require_admin() dependency here before going live.
+router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 
 
+# ---------------- dashboard / analytics ----------------
 @router.get("/stats")
 def dashboard_stats(db: Session = Depends(get_db)):
     return {
@@ -23,15 +24,97 @@ def dashboard_stats(db: Session = Depends(get_db)):
         "total_menu_items": db.query(MenuItem).count(),
         "registered_users": db.query(User).count(),
         "total_reviews": db.query(Review).count(),
-        "recommendations_generated": db.query(HistoryItem).count(),  # proxy metric for the demo
+        "recommendations_generated": db.query(RecommendationLog).count(),
+        "meals_chosen": db.query(HistoryItem).count(),
     }
 
 
+@router.get("/analytics")
+def analytics(db: Session = Depends(get_db)):
+    logs = db.query(RecommendationLog).all()
+    n = len(logs)
+    with_results = [l for l in logs if l.result_count > 0]
+    chosen = db.query(HistoryItem).count()
+    pct = lambda a, b: round(100 * a / b) if b else 0  # noqa: E731
+
+    since = datetime.utcnow() - timedelta(days=6)
+    per_day = {}
+    for l in logs:
+        if l.created_at and l.created_at >= since.replace(hour=0, minute=0, second=0, microsecond=0):
+            per_day.setdefault(l.created_at.date(), set()).add(l.user_id)
+    activity = []
+    for i in range(7):
+        d = (since + timedelta(days=i)).date()
+        activity.append({"day": d.strftime("%a"), "users": len(per_day.get(d, set()))})
+
+    return {
+        "total_requests": n,
+        "average_top_score": round(sum(l.top_score for l in with_results) / len(with_results), 1) if with_results else 0,
+        "accepted_percent": min(100, pct(chosen, n)),
+        "budget_safe_percent": pct(sum(1 for l in with_results if l.within_budget), len(with_results)),
+        "diet_compatible_percent": pct(sum(1 for l in with_results if l.diet_compatible), len(with_results)),
+        "activity": activity,
+    }
+
+
+# ---------------- users ----------------
+@router.get("/users")
+def list_users(db: Session = Depends(get_db)):
+    week = datetime.utcnow() - timedelta(days=7)
+    rows = []
+    for u in db.query(User).order_by(User.id).all():
+        meals = db.query(HistoryItem).filter(HistoryItem.user_id == u.id, HistoryItem.created_at >= week).count()
+        last = db.query(func.max(HistoryItem.created_at)).filter(HistoryItem.user_id == u.id).scalar()
+        rows.append({
+            "id": u.id, "name": u.name, "email": u.email, "is_admin": bool(u.is_admin), "goal": u.goal,
+            "favorite_cuisine": (u.favorite_cuisines or ["-"])[0], "meals_this_week": meals,
+            "last_active": last.date().isoformat() if last else (u.created_at.date().isoformat() if u.created_at else "-"),
+        })
+    return rows
+
+
+# ---------------- reviews moderation ----------------
+@router.get("/reviews", response_model=List[ReviewOut])
+def all_reviews(db: Session = Depends(get_db)):
+    rows = db.query(Review).options(joinedload(Review.user)).order_by(Review.created_at.desc()).all()
+    return [_to_out(r) for r in rows]
+
+
+class ReviewStatus(BaseModel):
+    status: str  # approved | hidden
+
+
+@router.patch("/reviews/{review_id}", response_model=ReviewOut)
+def set_review_status(review_id: int, payload: ReviewStatus, db: Session = Depends(get_db)):
+    if payload.status not in ("approved", "hidden"):
+        raise HTTPException(status_code=422, detail="status must be 'approved' or 'hidden'.")
+    r = db.query(Review).filter(Review.id == review_id).first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Review not found.")
+    r.status = payload.status
+    db.commit()
+    db.refresh(r)
+    return _to_out(r)
+
+
+@router.delete("/reviews/{review_id}")
+def delete_review(review_id: int, db: Session = Depends(get_db)):
+    r = db.query(Review).filter(Review.id == review_id).first()
+    if not r:
+        raise HTTPException(status_code=404, detail="Review not found.")
+    db.delete(r)
+    db.commit()
+    return {"deleted": True}
+
+
+# ---------------- restaurants ----------------
 class RestaurantCreate(BaseModel):
     name: str
     description: str = ""
     address: str = ""
     area: str
+    latitude: float = 33.6
+    longitude: float = 73.05
     rating: float = 4.0
     price_level: int = 2
     cuisines: List[str] = []
@@ -68,11 +151,15 @@ def delete_restaurant(restaurant_id: int, db: Session = Depends(get_db)):
     r = db.query(Restaurant).filter(Restaurant.id == restaurant_id).first()
     if not r:
         raise HTTPException(status_code=404, detail="Restaurant not found.")
+    item_ids = [i for (i,) in db.query(MenuItem.id).filter(MenuItem.restaurant_id == restaurant_id)]
+    db.query(HistoryItem).filter(HistoryItem.restaurant_id == restaurant_id).delete(synchronize_session=False)
+    db.query(Favorite).filter((Favorite.restaurant_id == restaurant_id) | (Favorite.food_id.in_(item_ids))).delete(synchronize_session=False)
     db.delete(r)
     db.commit()
     return {"deleted": True}
 
 
+# ---------------- menu items ----------------
 class MenuItemCreate(BaseModel):
     restaurant_id: int
     name: str
@@ -88,6 +175,7 @@ class MenuItemCreate(BaseModel):
     sugar: float = 0
     sodium: float = 0
     spice_level: str = "Mild"
+    spice_levels: List[str] = []
     vegetarian: bool = False
     vegan: bool = False
     dietary_tags: List[str] = []
@@ -95,10 +183,13 @@ class MenuItemCreate(BaseModel):
     serving_size: str = "1 serving"
     serves_persons: int = 1
     image: str = ""
+    popular: bool = False
 
 
 @router.post("/menu-items", response_model=MenuItemOut)
 def create_menu_item(payload: MenuItemCreate, db: Session = Depends(get_db)):
+    if not db.query(Restaurant).filter(Restaurant.id == payload.restaurant_id).first():
+        raise HTTPException(status_code=404, detail="Restaurant not found.")
     item = MenuItem(**payload.model_dump())
     db.add(item)
     db.commit()
@@ -123,6 +214,8 @@ def delete_menu_item(item_id: int, db: Session = Depends(get_db)):
     item = db.query(MenuItem).filter(MenuItem.id == item_id).first()
     if not item:
         raise HTTPException(status_code=404, detail="Menu item not found.")
+    db.query(HistoryItem).filter(HistoryItem.food_id == item_id).delete(synchronize_session=False)
+    db.query(Favorite).filter(Favorite.food_id == item_id).delete(synchronize_session=False)
     db.delete(item)
     db.commit()
     return {"deleted": True}

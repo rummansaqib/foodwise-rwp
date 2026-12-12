@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../services/apiClient';
 import {
   PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer,
 } from 'recharts';
@@ -15,24 +17,31 @@ const ACTIVITY_DATA = [
 ];
 
 export default function AdminDashboard() {
-  const { restaurants, menuItems, reviews, history } = useApp();
+  const { restaurants, menuItems, reviews, history, isAdmin } = useApp();
+  const [live, setLive] = useState<any>(null);
+  const [activity, setActivity] = useState(ACTIVITY_DATA);
+  useEffect(() => {
+    if (!isAdmin) { setLive(null); setActivity(ACTIVITY_DATA); return; }
+    api.adminStats().then(setLive).catch(() => setLive(null));
+    api.adminAnalytics().then((a) => setActivity(a.activity)).catch(() => undefined);
+  }, [isAdmin, restaurants.length, menuItems.length, reviews.length]);
 
   const cuisineCounts: Record<string, number> = {};
   restaurants.forEach((r) => r.cuisines.forEach((c) => { cuisineCounts[c] = (cuisineCounts[c] || 0) + 1; }));
   const cuisineData = Object.entries(cuisineCounts).map(([name, value]) => ({ name, value }));
 
   const stats = [
-    { label: 'Total Restaurants', value: restaurants.length, icon: Store },
-    { label: 'Total Menu Items', value: `${menuItems.length}+`, icon: Utensils },
-    { label: 'Registered Users', value: adminUsers.length + 118, icon: UserCircle },
-    { label: 'Reviews', value: reviews.length, icon: MessageSquare },
-    { label: 'Recommendations Generated', value: history.length * 46 + 1200, icon: TrendingUp },
+    { label: 'Total Restaurants', value: live ? live.total_restaurants : restaurants.length, icon: Store },
+    { label: 'Total Menu Items', value: live ? live.total_menu_items : `${menuItems.length}+`, icon: Utensils },
+    { label: 'Registered Users', value: live ? live.registered_users : adminUsers.length + 118, icon: UserCircle },
+    { label: 'Reviews', value: live ? live.total_reviews : reviews.length, icon: MessageSquare },
+    { label: 'Recommendations Generated', value: live ? live.recommendations_generated : history.length * 46 + 1200, icon: TrendingUp },
   ];
 
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto pb-20 md:pb-8">
       <h1 className="font-display text-2xl font-bold text-charcoal mb-1">Dashboard</h1>
-      <p className="text-charcoal/50 text-sm mb-6">Prototype Mode — demo metrics, not live production data.</p>
+      <p className="text-charcoal/50 text-sm mb-6">{isAdmin ? 'Live data from the FoodWise database.' : 'Prototype Mode — demo metrics, not live production data.'}</p>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         {stats.map((s) => <StatCard key={s.label} label={s.label} value={s.value} icon={s.icon} />)}
@@ -51,9 +60,9 @@ export default function AdminDashboard() {
           </ResponsiveContainer>
         </div>
         <div className="bg-white rounded-xl border border-charcoal/5 shadow-soft p-5">
-          <p className="text-sm font-medium text-charcoal mb-3">User Activity (7 days, demo)</p>
+          <p className="text-sm font-medium text-charcoal mb-3">{isAdmin ? 'Active users per day (last 7 days)' : 'User Activity (7 days, demo)'}</p>
           <ResponsiveContainer width="100%" height={220}>
-            <LineChart data={ACTIVITY_DATA}>
+            <LineChart data={activity}>
               <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
               <XAxis dataKey="day" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 11 }} />
@@ -65,7 +74,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="bg-white rounded-xl border border-charcoal/5 shadow-soft p-5">
-        <p className="text-sm font-medium text-charcoal mb-3">Restaurants (Demo Dataset)</p>
+        <p className="text-sm font-medium text-charcoal mb-3">{isAdmin ? 'Restaurants' : 'Restaurants (Demo Dataset)'}</p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

@@ -53,7 +53,8 @@ CREATE TABLE menu_items (
     carbs FLOAT DEFAULT 0,
     sugar FLOAT DEFAULT 0,
     sodium FLOAT DEFAULT 0,
-    spice_level VARCHAR(20) DEFAULT 'Mild',
+    spice_level VARCHAR(20) DEFAULT 'Mild',      -- primary / default level
+    spice_levels JSON,                           -- every level the dish can be served at, e.g. ["Medium","Spicy"]
     vegetarian BOOLEAN DEFAULT 0,
     vegan BOOLEAN DEFAULT 0,
     dietary_tags JSON,
@@ -106,3 +107,10 @@ CREATE INDEX idx_menu_items_restaurant ON menu_items(restaurant_id);
 CREATE INDEX idx_history_user ON history_items(user_id);
 CREATE INDEX idx_favorites_user ON favorites(user_id);
 CREATE INDEX idx_reviews_restaurant ON reviews(restaurant_id);
+
+
+-- Fingerprint of the seeded catalog; a changed data/catalog.json re-seeds the database
+CREATE TABLE catalog_meta (
+    key VARCHAR(60) PRIMARY KEY,
+    value VARCHAR(200) DEFAULT ''
+);

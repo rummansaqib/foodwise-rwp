@@ -10,9 +10,20 @@ from app.ai.sentiment_analyzer import analyze_review
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 
 
+@router.get("/mine", response_model=list[ReviewOut])
+def my_reviews(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Reviews and ratings are private: a user only ever receives the reviews they wrote themselves."""
+    rows = db.query(Review).filter(Review.user_id == current_user.id).order_by(Review.created_at.desc()).all()
+    return [_to_out(r) for r in rows]
+
+
 @router.get("/restaurant/{restaurant_id}", response_model=list[ReviewOut])
-def get_reviews(restaurant_id: int, db: Session = Depends(get_db)):
-    rows = db.query(Review).filter(Review.restaurant_id == restaurant_id, Review.status == "approved").order_by(Review.created_at.desc()).all()
+def get_reviews(restaurant_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    rows = (
+        db.query(Review)
+        .filter(Review.restaurant_id == restaurant_id, Review.user_id == current_user.id)
+        .order_by(Review.created_at.desc()).all()
+    )
     return [_to_out(r) for r in rows]
 
 
@@ -39,12 +50,7 @@ def create_review(payload: ReviewCreate, current_user: User = Depends(get_curren
     )
     db.add(review)
 
-    # Update restaurant's aggregate rating/review count
-    restaurant.review_count = (restaurant.review_count or 0) + 1
-    restaurant.rating = round(
-        ((restaurant.rating * (restaurant.review_count - 1)) + payload.rating) / restaurant.review_count, 2
-    )
-
+    # A rating is personal: it is stored with the review and does NOT change the restaurant's public rating.
     db.commit()
     db.refresh(review)
     return _to_out(review)
@@ -52,7 +58,8 @@ def create_review(payload: ReviewCreate, current_user: User = Depends(get_curren
 
 def _to_out(r: Review) -> ReviewOut:
     return ReviewOut(
-        id=r.id, restaurant_id=r.restaurant_id, user_id=r.user_id, rating=r.rating,
+        id=r.id, restaurant_id=r.restaurant_id, user_id=r.user_id,
+        user_name=(r.user.name if r.user else ""), rating=r.rating,
         comment=r.comment, food_quality=r.food_quality, service=r.service, portion=r.portion,
         price=r.price, cleanliness=r.cleanliness, status=r.status,
         sentiment_overall=r.sentiment_overall or "", sentiment_aspects=r.sentiment_aspects or {},

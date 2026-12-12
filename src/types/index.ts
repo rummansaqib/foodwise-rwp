@@ -32,21 +32,8 @@ export type DietaryRestriction =
 export type SpiceLevel = 'Mild' | 'Medium' | 'Spicy';
 export type SpicePreference = SpiceLevel | 'No Preference';
 
-export type CuisineType =
-  | 'Pakistani'
-  | 'Chinese'
-  | 'Fast Food'
-  | 'BBQ'
-  | 'Burgers'
-  | 'Pizza'
-  | 'Desi'
-  | 'Biryani'
-  | 'Turkish'
-  | 'Continental'
-  | 'Cafe'
-  | 'Bakery'
-  | 'Seafood'
-  | 'Vegetarian';
+/** Cuisine names come from the restaurant database (any new cuisine an admin types is accepted). */
+export type CuisineType = string;
 
 export type FoodCategory =
   | 'Biryani'
@@ -64,7 +51,8 @@ export type FoodCategory =
   | 'Roti/Naan'
   | 'Dessert'
   | 'Beverage'
-  | 'Breakfast';
+  | 'Breakfast'
+  | 'Sides';
 
 export type MealType =
   | 'Traditional'
@@ -86,7 +74,15 @@ export type RwpArea =
   | 'Murree Road'
   | 'Scheme 3'
   | 'Bahria Phase 4'
-  | '6th Road';
+  | '6th Road'
+  | 'Westridge'
+  | 'Peshawar Road'
+  | 'Adiala Road'
+  | 'Blue Area'
+  | 'F-6'
+  | 'F-7'
+  | 'F-10'
+  | 'G-9';
 
 export interface Restaurant {
   id: string;
@@ -122,10 +118,11 @@ export interface FoodItem {
   carbs: number;
   sugar: number;
   sodium: number;
-  spiceLevel: SpiceLevel;
+  spiceLevel: SpiceLevel;      // primary / default level
+  spiceLevels: SpiceLevel[];   // every level the dish can be served at (one or more)
   vegetarian: boolean;
   vegan: boolean;
-  dietaryTags: DietaryPreference[];
+  dietaryTags: DietaryPreference[]; // diet types of the dish (one or more), e.g. Vegetarian, High Protein
   allergens: DietaryRestriction[];
   servingSize: string;
   servesPersons: number;
@@ -209,6 +206,8 @@ export interface MealItemLine {
   food: FoodItem;
   quantity: number;
   lineTotal: number;
+  role?: string;      // main | bread | starter | salad | drink | dessert
+  servings?: number;  // quantity x serves-per-unit
 }
 
 export interface MealCombination {
@@ -217,6 +216,7 @@ export interface MealCombination {
   remainingBudget: number;
   budgetUsedPercent: number;
   perPerson: number;
+  caloriesPerPerson?: number;
 }
 
 export interface Recommendation {
@@ -232,12 +232,18 @@ export interface Recommendation {
 export interface FindFoodParams {
   budget: number;
   persons: number;
-  area?: RwpArea | 'Rawalpindi';
+  area?: string; // 'Rawalpindi' = every area
   cuisines?: CuisineType[];
   mealTypes?: MealType[];
   goal?: Goal;
   dietaryPreference?: DietaryPreference;
   spicePreference?: SpicePreference;
+  /** Hard filters from the Find Food form: a main dish must carry ALL these diet types. */
+  dietTypes?: DietaryPreference[];
+  /** Hard filter: a main/starter dish must be available at ANY of these spice levels. */
+  spiceLevels?: SpiceLevel[];
+  /** Specific dish the user is craving, e.g. "biryani". */
+  dishQuery?: string;
   minRating?: number;
   maxDistance?: number | 'Any';
 }

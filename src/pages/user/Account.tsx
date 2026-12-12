@@ -1,12 +1,13 @@
 import { useState, FormEvent } from 'react';
 import { LogOut, ShieldCheck, ShieldAlert, UserCircle } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function Account() {
   const {
     backendAvailable, authUser, isConnected, signup, login, logout, profile,
   } = useApp();
+  const navigate = useNavigate();
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -20,7 +21,9 @@ export default function Account() {
     setBusy(true);
     const result = mode === 'login' ? await login(email, password) : await signup(name, email, password);
     setBusy(false);
-    if (!result.ok) setError(result.error || 'Something went wrong.');
+    if (!result.ok) { setError(result.error || 'Something went wrong.'); return; }
+    // The welcome pop-up (toast) stays visible while we take the user straight to the search page.
+    navigate('/find-food');
   };
 
   return (
@@ -31,10 +34,10 @@ export default function Account() {
         {backendAvailable ? <ShieldCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
         {backendAvailable
           ? 'Connected to FoodWise backend — real accounts and saved history are active.'
-          : 'No backend detected — using local Prototype Demo Mode. Start the FastAPI backend to enable real accounts.'}
+          : 'No server in use — your account, history, favorites and reviews are kept privately in this browser.'}
       </div>
 
-      {isConnected ? (
+      {authUser ? (
         <div className="bg-white rounded-xl2 shadow-soft border border-charcoal/5 p-5">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center">
@@ -45,6 +48,9 @@ export default function Account() {
               <p className="text-sm text-charcoal/50">{authUser!.email}</p>
             </div>
           </div>
+          {authUser!.isAdmin && (
+            <p className="mt-4 text-xs bg-amber-50 text-amber-800 rounded-lg p-2.5">You are an administrator. Use the <strong>Admin</strong> switch in the top bar to open the admin panel.</p>
+          )}
           <Link to="/health" className="block mt-4 text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg py-2 text-center hover:bg-emerald-50 transition-colors">
             Edit Health & Diet Profile
           </Link>
@@ -80,7 +86,7 @@ export default function Account() {
               </button>
             </form>
             {backendAvailable && (
-              <p className="text-xs text-charcoal/40 mt-3">Demo login: demo@foodwise.pk / password123</p>
+              <p className="text-xs text-charcoal/40 mt-3">Demo user: demo@foodwise.pk / password123 · Admin: admin@foodwise.pk / admin12345</p>
             )}
           </div>
 
@@ -88,7 +94,7 @@ export default function Account() {
             <p className="text-sm font-medium text-charcoal">Continuing in Demo Mode</p>
             <p className="text-xs text-charcoal/60 mt-1">
               You're currently browsing as <strong>{profile.name}</strong> — favorites, history and reviews are saved locally on this device.
-              This works fully offline and needs no account.
+              You can use everything without an account, or sign up to keep your own profile, history and private reviews.
             </p>
           </div>
         </>

@@ -42,8 +42,29 @@ export default function RecommendationCard({
         </div>
 
         <div className="mt-3 bg-cream rounded-lg p-3">
-          <p className="text-sm font-medium text-charcoal">{rec.food.name}</p>
-          <p className="text-xs text-charcoal/50">Rs. {rec.food.price.toLocaleString()} · Recommended pick</p>
+          <p className="text-[11px] uppercase tracking-wide text-charcoal/50">
+            {rec.meal ? 'Your meal' : 'Recommended pick'}
+          </p>
+          {rec.meal ? (
+            <ul className="mt-1 space-y-0.5">
+              {rec.meal.items.map((l, i) => (
+                <li key={`${l.food.id}-${i}`} className="flex justify-between gap-2 text-xs text-charcoal">
+                  <span className="min-w-0">
+                    <span className="font-semibold">{l.quantity} ×</span> {l.food.name}
+                    {l.food.servesPersons > 1 && (
+                      <span className="text-charcoal/50"> (serves {l.food.servesPersons})</span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-charcoal/70">Rs. {l.lineTotal.toLocaleString()}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <>
+              <p className="text-sm font-medium text-charcoal">{rec.food.name}</p>
+              <p className="text-xs text-charcoal/50">Rs. {rec.food.price.toLocaleString()}</p>
+            </>
+          )}
         </div>
 
         <ul className="mt-3 space-y-1">
@@ -56,9 +77,12 @@ export default function RecommendationCard({
 
         {rec.meal && (
           <div className="mt-3 flex items-center justify-between text-xs bg-emerald-50 rounded-lg px-3 py-2">
-            <span className="text-emerald-800">Group meal total</span>
+            <span className="text-emerald-800">
+              Total · Rs. {rec.meal.perPerson.toLocaleString()} per person
+              {rec.meal.caloriesPerPerson ? ` · ~${rec.meal.caloriesPerPerson} kcal each` : ''}
+            </span>
             <span className="font-semibold text-emerald-800">
-              Rs. {rec.meal.total.toLocaleString()} ({rec.meal.budgetUsedPercent}% of budget)
+              Rs. {rec.meal.total.toLocaleString()} ({rec.meal.budgetUsedPercent}%)
             </span>
           </div>
         )}

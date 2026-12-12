@@ -62,7 +62,7 @@ export default function Navbar() {
           {role === 'user' && (
             <Link to="/account" className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-charcoal/70 hover:text-charcoal">
               <UserCircle className="w-4 h-4" />
-              {isConnected ? authUser?.name.split(' ')[0] : profile.name.split(' ')[0]}
+              {authUser ? authUser.name.split(' ')[0] : profile.name.split(' ')[0]}
             </Link>
           )}
           <div className="hidden sm:flex items-center gap-1 bg-charcoal/5 rounded-full p-1 text-xs font-medium">

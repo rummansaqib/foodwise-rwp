@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import { ShieldCheck, ShieldAlert } from 'lucide-react';
 
 export default function Settings() {
-  const { backendAvailable } = useApp();
+  const { backendAvailable, isAdmin, authUser } = useApp();
   return (
     <div className="p-6 md:p-8 max-w-2xl mx-auto pb-20 md:pb-8">
       <h1 className="font-display text-2xl font-bold text-charcoal mb-6">Settings</h1>
@@ -19,8 +19,9 @@ export default function Settings() {
         <div>
           <p className="text-sm font-medium text-charcoal">Prototype Mode</p>
           <p className="text-sm text-charcoal/60 mt-1">
-            This is a Final Year Project prototype. Admin access uses simplified Demo Mode role-switching rather
-            than a separate login, as specified in the project scope.
+            {isAdmin
+              ? `Signed in as administrator ${authUser?.email}. All admin changes are saved to the database.`
+              : 'Demo admin: changes affect only this browser (local demo data). Log in with the admin account on the Account page to manage the real database.'}
           </p>
         </div>
       </div>

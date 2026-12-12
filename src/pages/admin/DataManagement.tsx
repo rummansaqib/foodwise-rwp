@@ -3,7 +3,7 @@ import { RotateCcw, Download, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export default function DataManagement() {
-  const { resetDemoData, exportData, importData, showToast, refreshCatalog } = useApp();
+  const { resetDemoData, exportData, importData, showToast, refreshCatalog, isAdmin } = useApp();
   const fileInput = useRef<HTMLInputElement>(null);
 
   const handleExport = () => {
@@ -38,7 +38,7 @@ export default function DataManagement() {
   return (
     <div className="p-6 md:p-8 max-w-3xl mx-auto pb-20 md:pb-8">
       <h1 className="font-display text-2xl font-bold text-charcoal mb-1">Data Management</h1>
-      <p className="text-charcoal/50 text-sm mb-6">Manage the demo dataset stored in this browser's local storage.</p>
+      <p className="text-charcoal/50 text-sm mb-6">{isAdmin ? 'These tools only touch the local demo copy in this browser. The database is managed through the Restaurants, Menus and Reviews pages (or re-run python -m app.seed_data to reset it).' : "Manage the demo dataset stored in this browser's local storage."}</p>
 
       <div className="grid sm:grid-cols-3 gap-4">
         <button onClick={resetDemoData} className="bg-white rounded-xl border border-charcoal/5 shadow-soft p-5 flex flex-col items-center gap-2 hover:shadow-lift transition-shadow">

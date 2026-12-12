@@ -13,7 +13,13 @@ import { defaultUserProfile } from '../data/users';
  * makes it trivial to swap for real backend calls (see services/apiClient.ts)
  * when a backend is reachable.
  */
+/** Bump when the bundled catalog (restaurants / menus) changes so browsers drop their stale cached copy. */
+export const CATALOG_VERSION = '2026-12-12-diet-spice-v2';
+
 const KEYS = {
+  catalogVersion: 'foodwise_catalog_version',
+  accounts: 'foodwise_local_accounts',
+  session: 'foodwise_local_session',
   profile: 'foodwise_user_profile',
   history: 'foodwise_history',
   favorites: 'foodwise_favorites',
@@ -22,6 +28,61 @@ const KEYS = {
   menuItems: 'foodwise_menu_items',
   token: 'foodwise_token',
 } as const;
+
+// Reset the cached catalog once when a newer one ships (user accounts, reviews, history are kept)
+try {
+  if (localStorage.getItem(KEYS.catalogVersion) !== CATALOG_VERSION) {
+    localStorage.removeItem(KEYS.restaurants);
+    localStorage.removeItem(KEYS.menuItems);
+    localStorage.setItem(KEYS.catalogVersion, CATALOG_VERSION);
+  }
+} catch { /* storage unavailable */ }
+
+// ---------- Browser-only accounts (used when no backend is reachable, e.g. GitHub Pages) ----------
+export interface LocalAccount { id: string; name: string; email: string; salt: string; hash: string; createdAt: string }
+
+export function getSessionId(): string | null {
+  try { return localStorage.getItem(KEYS.session); } catch { return null; }
+}
+/** Per-account data (profile, history, favorites) is stored under a key suffixed with the account id. */
+const scoped = (key: string) => { const id = getSessionId(); return id ? `${key}:${id}` : key; };
+
+function toHex(buf: ArrayBuffer) { return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join(''); }
+async function derive(password: string, salt: string): Promise<string> {
+  if (globalThis.crypto?.subtle) {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 120000, hash: 'SHA-256' }, key, 256);
+    return toHex(bits);
+  }
+  let h = 5381; const x = salt + password;
+  for (let i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) >>> 0;
+  return String(h);
+}
+export function getAccounts(): LocalAccount[] { return read<LocalAccount[]>(KEYS.accounts, []); }
+export function getLocalAccount(id: string | null): LocalAccount | null {
+  return id ? getAccounts().find((a) => a.id === id) ?? null : null;
+}
+export async function localSignup(name: string, email: string, password: string): Promise<{ ok: true; account: LocalAccount } | { ok: false; error: string }> {
+  const mail = email.trim().toLowerCase();
+  if (getAccounts().some((a) => a.email === mail)) return { ok: false, error: 'An account with this email already exists on this device. Please log in instead.' };
+  const salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const account: LocalAccount = {
+    id: `local-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    name: name.trim(), email: mail, salt, hash: await derive(password, salt), createdAt: new Date().toISOString(),
+  };
+  write(KEYS.accounts, [...getAccounts(), account]);
+  return { ok: true, account };
+}
+export async function localLogin(email: string, password: string): Promise<{ ok: true; account: LocalAccount } | { ok: false; error: string }> {
+  const acc = getAccounts().find((a) => a.email === email.trim().toLowerCase());
+  if (!acc) return { ok: false, error: 'No account with this email was found on this device. Please sign up first.' };
+  if ((await derive(password, acc.salt)) !== acc.hash) return { ok: false, error: 'Wrong password. Please try again.' };
+  return { ok: true, account: acc };
+}
+export function setSession(id: string | null) {
+  try { if (id) localStorage.setItem(KEYS.session, id); else localStorage.removeItem(KEYS.session); } catch { /* ignore */ }
+}
 
 function read<T>(key: string, fallback: T): T {
   try {
@@ -37,24 +98,31 @@ function write<T>(key: string, value: T) {
 
 // ---------- Profile ----------
 export function getUserProfile(): UserProfile {
-  return read(KEYS.profile, defaultUserProfile);
+  const acc = getLocalAccount(getSessionId());
+  if (!acc) return read(KEYS.profile, defaultUserProfile);
+  return read(scoped(KEYS.profile), {
+    ...defaultUserProfile, id: acc.id, name: acc.name, email: acc.email,
+    favoriteCuisines: [], mealTypePreferences: [],
+    diet: { goal: 'General Healthy Eating', dietaryPreference: 'No Preference', restrictions: [], spicePreference: 'No Preference' },
+    joinedDate: acc.createdAt.slice(0, 10),
+  } as UserProfile);
 }
 export function saveUserProfile(profile: UserProfile) {
-  write(KEYS.profile, profile);
+  write(scoped(KEYS.profile), profile);
 }
 
 // ---------- History ----------
 export function getHistory(): HistoryItem[] {
-  return read(KEYS.history, seedHistory);
+  return read(scoped(KEYS.history), getSessionId() ? [] : seedHistory);
 }
 export function addHistoryItem(item: HistoryItem) {
   const current = getHistory();
-  write(KEYS.history, [item, ...current]);
+  write(scoped(KEYS.history), [item, ...current]);
 }
 
 // ---------- Favorites ----------
 export function getFavorites(): FavoriteEntry[] {
-  return read(KEYS.favorites, []);
+  return read(scoped(KEYS.favorites), []);
 }
 export function toggleFavorite(entry: FavoriteEntry) {
   const current = getFavorites();
@@ -62,7 +130,7 @@ export function toggleFavorite(entry: FavoriteEntry) {
   const next = exists
     ? current.filter((f) => !(f.restaurantId === entry.restaurantId && f.foodId === entry.foodId))
     : [...current, entry];
-  write(KEYS.favorites, next);
+  write(scoped(KEYS.favorites), next);
   return !exists;
 }
 
@@ -112,9 +180,9 @@ export function resetDemoData() {
   write(KEYS.restaurants, seedRestaurants);
   write(KEYS.menuItems, seedMenuItems);
   write(KEYS.reviews, seedReviews);
-  write(KEYS.history, seedHistory);
-  write(KEYS.favorites, []);
-  write(KEYS.profile, defaultUserProfile);
+  write(scoped(KEYS.history), seedHistory);
+  write(scoped(KEYS.favorites), []);
+  write(scoped(KEYS.profile), defaultUserProfile);
 }
 
 export function exportData(): string {
@@ -132,9 +200,9 @@ export function exportData(): string {
 export function importData(json: string): { success: boolean; error?: string } {
   try {
     const parsed = JSON.parse(json);
-    if (parsed.profile) write(KEYS.profile, parsed.profile);
-    if (parsed.history) write(KEYS.history, parsed.history);
-    if (parsed.favorites) write(KEYS.favorites, parsed.favorites);
+    if (parsed.profile) write(scoped(KEYS.profile), parsed.profile);
+    if (parsed.history) write(scoped(KEYS.history), parsed.history);
+    if (parsed.favorites) write(scoped(KEYS.favorites), parsed.favorites);
     if (parsed.reviews) write(KEYS.reviews, parsed.reviews);
     if (parsed.restaurants) write(KEYS.restaurants, parsed.restaurants);
     if (parsed.menuItems) write(KEYS.menuItems, parsed.menuItems);

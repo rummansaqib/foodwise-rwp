@@ -1,4 +1,5 @@
 import { CheckCircle2, AlertTriangle, XCircle, Flame } from 'lucide-react';
+import { itemSpiceLevels } from '../ai/filters';
 import { FoodItem, UserProfile } from '../types';
 import { checkDietCompatibility } from '../ai/dietEngine';
 import Badge from './Badge';
@@ -25,13 +26,20 @@ export default function FoodCard({
         </div>
         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
           <span className="font-semibold text-charcoal text-sm">Rs. {food.price.toLocaleString()}</span>
-          {food.spiceLevel === 'Spicy' && <span className="text-xs text-red-500 flex items-center gap-0.5"><Flame className="w-3 h-3" />Spicy</span>}
           {compat && StatusIcon && (
             <span className={`text-xs flex items-center gap-1 ${STATUS_COLOR[compat.status]}`}>
               <StatusIcon className="w-3.5 h-3.5" />
               {compat.status === 'compatible' ? 'Compatible' : compat.status === 'warning' ? 'Check preference' : 'Not compatible'}
             </span>
           )}
+        </div>
+        <div className="flex items-center gap-1.5 mt-1.5 flex-wrap text-[11px]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-red-50 text-red-600 px-2 py-0.5 font-medium">
+            <Flame className="w-3 h-3" /> {itemSpiceLevels(food).join(' / ')}
+          </span>
+          {food.dietaryTags.map((t) => (
+            <span key={t} className="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 font-medium">{t}</span>
+          ))}
         </div>
         {onAdd && (
           <button

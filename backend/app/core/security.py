@@ -9,7 +9,6 @@ For an FYP defense: swap SECRET_KEY for an environment variable in any
 real deployment. It is read from an env var here already; a default is
 only provided so the app runs out-of-the-box for local testing/grading.
 """
-import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -22,12 +21,13 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.db_models import User
 
-SECRET_KEY = os.getenv("FOODWISE_SECRET_KEY", "dev-only-secret-change-me")
+from app.core.config import SECRET_KEY, TOKEN_MINUTES
+
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days, convenient for demoing
+ACCESS_TOKEN_EXPIRE_MINUTES = TOKEN_MINUTES
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
 
 
 def hash_password(password: str) -> str:
@@ -63,3 +63,10 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
     if user is None:
         raise credentials_exception
     return user
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Dependency for admin-only routes: 403 unless users.is_admin is true."""
+    if not current_user.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator access required.")
+    return current_user

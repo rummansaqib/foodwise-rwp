@@ -1,5 +1,13 @@
 # Publishing FoodWise RWP to GitHub Pages
 
+> Repo used for this project: `rummansaqib/foodwise-rwp` → shareable link
+> `https://rummansaqib.github.io/foodwise-rwp/` (live only after steps 2–4 below succeed).
+
+**Accounts on the shared link:** GitHub Pages has no server, so the page runs in
+demo mode. Sign-up/login there creates a *browser-only* account (password hashed
+with PBKDF2 in that visitor's own browser); each visitor's profile, history,
+favorites and reviews stay on their own device and are private to their account.
+
 This gets you a real, shareable link like:
 
 ```

@@ -10,7 +10,10 @@ import { getToken } from './storageService';
  * required"). When a backend *is* configured and reachable, the app uses
  * real accounts and a real database instead.
  */
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+// '/api' = same-origin through the FoodWise API gateway (default; also used by `npm run dev`
+// via the Vite proxy). Override with VITE_API_BASE_URL, e.g. http://localhost:8000 to talk to the
+// backend directly, or http://10.0.2.2:8080/api from the Android emulator.
+const BASE_URL = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '/api').replace(/\/$/, '');
 
 let backendAvailable: boolean | null = null;
 
@@ -21,7 +24,9 @@ export async function checkBackend(): Promise<boolean> {
     const timeout = setTimeout(() => controller.abort(), 1500);
     const res = await fetch(`${BASE_URL}/health`, { signal: controller.signal });
     clearTimeout(timeout);
-    backendAvailable = res.ok;
+    // Must really be the FoodWise API (a static host may answer any path with index.html)
+    const body = res.ok ? await res.json().catch(() => null) : null;
+    backendAvailable = body?.status === 'healthy';
   } catch {
     backendAvailable = false;
   }
@@ -84,12 +89,28 @@ export const api = {
     request<any>('/favorites/toggle', { method: 'POST', body: JSON.stringify(payload) }),
 
   // ---------- Reviews ----------
+  /** Only the signed-in user's own reviews (reviews are private). */
+  myReviews: () => request<any[]>('/reviews/mine'),
   getReviews: (restaurantId: number | string) => request<any[]>(`/reviews/restaurant/${restaurantId}`),
   createReview: (payload: Record<string, unknown>) =>
     request<any>('/reviews', { method: 'POST', body: JSON.stringify(payload) }),
 
   // ---------- Admin ----------
+  catalog: () => request<{ restaurants: any[]; menu_items: any[]; reviews: any[] }>('/catalog'),
+  getBehaviorInsightsServer: () => request<any>('/history/behavior'),
+
   adminStats: () => request<any>('/admin/stats'),
+  adminAnalytics: () => request<any>('/admin/analytics'),
+  adminUsers: () => request<any[]>('/admin/users'),
+  adminReviews: () => request<any[]>('/admin/reviews'),
+  setReviewStatus: (id: number | string, status: 'approved' | 'hidden') =>
+    request<any>(`/admin/reviews/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  deleteReviewAdmin: (id: number | string) => request<any>(`/admin/reviews/${id}`, { method: 'DELETE' }),
+  createMenuItem: (payload: Record<string, unknown>) =>
+    request<any>('/admin/menu-items', { method: 'POST', body: JSON.stringify(payload) }),
+  updateMenuItem: (id: number | string, payload: Record<string, unknown>) =>
+    request<any>(`/admin/menu-items/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+  deleteMenuItem: (id: number | string) => request<any>(`/admin/menu-items/${id}`, { method: 'DELETE' }),
   createRestaurant: (payload: Record<string, unknown>) =>
     request<any>('/admin/restaurants', { method: 'POST', body: JSON.stringify(payload) }),
   updateRestaurant: (id: number | string, payload: Record<string, unknown>) =>

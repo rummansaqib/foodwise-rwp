@@ -13,22 +13,25 @@ cd backend
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-python -m app.seed_data         # creates foodwise.db with 22 restaurants + full menus + a demo account
+python -m app.seed_data         # creates foodwise.db: 58 restaurants, 661 menu items, 145 reviews, demo + admin accounts
 uvicorn app.main:app --reload --port 8000
 ```
 
 Open **http://localhost:8000/docs** for interactive Swagger docs covering
 every endpoint.
 
-**Demo login:** `demo@foodwise.pk` / `password123` (created by the seed
-script) — or sign up a new account through `/auth/signup`.
+**Demo logins:** `demo@foodwise.pk` / `password123` (user) and
+`admin@foodwise.pk` / `admin12345` (administrator; all `/admin/*` routes need it,
+others get 403). Or sign up through `/auth/signup`.
+
+Easier: run `python start.py` from the project root to start backend + gateway + web app together.
 
 ## Connecting the frontend
 
 In the frontend project root, create `.env`:
 
 ```
-VITE_API_BASE_URL=http://localhost:8000
+VITE_API_BASE_URL=http://localhost:8000   # direct; the default '/api' goes through the gateway
 ```
 
 The frontend automatically detects whether the backend is reachable. If it

@@ -13,7 +13,7 @@ import { FoodItem, Review } from '../../types';
 export default function RestaurantDetails() {
   const { id } = useParams();
   const {
-    restaurants, menuItems, reviews, profile, isFavorite, toggleFavorite, addReview, isConnected, authUser,
+    restaurants, menuItems, myReviews, currentUserId, profile, isFavorite, toggleFavorite, addReview, isConnected, authUser,
   } = useApp();
   const [category, setCategory] = useState<string>('All');
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -22,8 +22,8 @@ export default function RestaurantDetails() {
   const restaurant = restaurants.find((r) => r.id === id);
   const menu = useMemo(() => menuItems.filter((m) => m.restaurantId === id), [menuItems, id]);
   const restaurantReviews = useMemo(
-    () => reviews.filter((r) => r.restaurantId === id && r.status === 'approved').sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [reviews, id],
+    () => myReviews.filter((r) => r.restaurantId === id && r.status === 'approved').sort((a, b) => (a.date < b.date ? 1 : -1)),
+    [myReviews, id],
   );
   const categories = ['All', ...Array.from(new Set(menu.map((m) => m.category)))];
   const filteredMenu = category === 'All' ? menu : menu.filter((m) => m.category === category);
@@ -84,7 +84,7 @@ export default function RestaurantDetails() {
 
       {insight && (
         <div className="mt-6 bg-white rounded-xl border border-charcoal/5 shadow-soft p-4">
-          <p className="text-xs font-medium text-emerald-700 mb-2 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> AI-generated review insights</p>
+          <p className="text-xs font-medium text-emerald-700 mb-2 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> AI insights from your own reviews</p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
             {(['taste', 'portion', 'price', 'service', 'cleanliness'] as const).map((k) => (
               <div key={k}>
@@ -129,9 +129,10 @@ export default function RestaurantDetails() {
       )}
 
       <div className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-charcoal mb-3">Reviews</h2>
+        <h2 className="font-display text-lg font-semibold text-charcoal">Your reviews</h2>
+        <p className="text-xs text-charcoal/50 mb-3">Reviews and ratings are private. Only you can see what you write here, and it does not change the restaurant's public rating.</p>
         {restaurantReviews.length === 0 ? (
-          <EmptyState icon={<MessageSquare className="w-6 h-6" />} title="No reviews yet" message="Be the first to share your experience at this restaurant." />
+          <EmptyState icon={<MessageSquare className="w-6 h-6" />} title="You have not reviewed this restaurant" message="Write a private review to keep your own notes and rating." />
         ) : (
           <div className="space-y-3">
             {restaurantReviews.map((r) => <ReviewCard key={r.id} review={r} />)}
@@ -146,8 +147,8 @@ export default function RestaurantDetails() {
           const review: Review = {
             id: `rev${Date.now()}`,
             restaurantId: restaurant.id,
-            userId: isConnected ? String(authUser!.id) : profile.id,
-            userName: isConnected ? authUser!.name : profile.name,
+            userId: currentUserId,
+            userName: authUser ? authUser.name : profile.name,
             date: new Date().toISOString().slice(0, 10),
             status: 'approved',
             ...data,

@@ -8,12 +8,13 @@ import {
 const GOALS: Goal[] = ['Weight Loss', 'Weight Gain', 'Maintenance', 'High Protein', 'General Healthy Eating'];
 const DIETARY: DietaryPreference[] = ['No Preference', 'Vegetarian', 'Vegan', 'Low Sugar', 'Lower Fat', 'High Protein', 'Balanced'];
 const RESTRICTIONS: DietaryRestriction[] = ['Lactose intolerance', 'Gluten avoidance', 'Nut allergy', 'Egg allergy', 'Seafood allergy', 'Vegetarian', 'Vegan'];
-const CUISINES: CuisineType[] = ['Pakistani', 'Chinese', 'Fast Food', 'BBQ', 'Burgers', 'Pizza', 'Desi', 'Biryani', 'Turkish', 'Continental', 'Cafe', 'Bakery', 'Seafood', 'Vegetarian'];
-const MEAL_TYPES: MealType[] = ['Traditional', 'Chinese', 'Healthy', 'Fast Food', 'BBQ', 'Continental', 'Bakery'];
 const SPICE: SpicePreference[] = ['No Preference', 'Mild', 'Medium', 'Spicy'];
 
 export default function HealthProfile() {
-  const { profile, updateProfile } = useApp();
+  const { profile, updateProfile, restaurants } = useApp();
+  // only cuisines / meal types that have at least one restaurant in the database
+  const CUISINES: CuisineType[] = Array.from(new Set(restaurants.flatMap((r) => r.cuisines))).sort();
+  const MEAL_TYPES: MealType[] = Array.from(new Set(restaurants.flatMap((r) => r.mealTypes))) as MealType[];
   const [goal, setGoal] = useState<Goal>(profile.diet.goal);
   const [dietaryPreference, setDietaryPreference] = useState<DietaryPreference>(profile.diet.dietaryPreference);
   const [restrictions, setRestrictions] = useState<DietaryRestriction[]>(profile.diet.restrictions);
@@ -38,6 +39,7 @@ export default function HealthProfile() {
       </Section>
 
       <Section title="Dietary Preference">
+        <p className="text-xs text-charcoal/50 -mt-1 mb-2">Vegetarian and Vegan are applied strictly. The others raise the score of matching dishes. For a strict filter on one search, use the diet types in Find Food.</p>
         <ChipGroup options={DIETARY} selected={[dietaryPreference]} onToggle={(d) => setDietaryPreference(d)} single />
       </Section>
 
