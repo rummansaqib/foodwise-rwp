@@ -12,8 +12,12 @@ const NAV = [
   { to: '/health', label: 'Health & Diet' },
 ];
 
+/**
+ * Top bar. The "Prototype Demo Mode  User | Admin" buttons are the whole
+ * "login" of this demo: clicking one just changes `role` in AppContext.
+ */
 export default function Navbar() {
-  const { role, setRole, isConnected, authUser, profile } = useApp();
+  const { role, setRole, profile } = useApp();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
@@ -60,9 +64,9 @@ export default function Navbar() {
 
         <div className="flex items-center gap-3 shrink-0">
           {role === 'user' && (
-            <Link to="/account" className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-charcoal/70 hover:text-charcoal">
+            <Link to="/health" className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-charcoal/70 hover:text-charcoal">
               <UserCircle className="w-4 h-4" />
-              {authUser ? authUser.name.split(' ')[0] : profile.name.split(' ')[0]}
+              {profile.name.split(' ')[0]}
             </Link>
           )}
           <div className="hidden sm:flex items-center gap-1 bg-charcoal/5 rounded-full p-1 text-xs font-medium">
@@ -76,17 +80,21 @@ export default function Navbar() {
         </div>
       </div>
 
-      {open && role === 'user' && (
+      {open && (
         <div className="lg:hidden flex flex-col border-t border-charcoal/10 bg-white">
-          <form onSubmit={submitSearch} className="flex items-center bg-cream rounded-full px-3 py-2 m-4">
-            <Search className="w-3.5 h-3.5 text-charcoal/40 mr-2" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search restaurants or food..." className="bg-transparent text-sm outline-none w-full" />
-          </form>
-          {NAV.map((n) => (
-            <NavLink key={n.to} to={n.to} onClick={() => setOpen(false)} className="text-left px-5 py-3 text-sm border-b border-charcoal/5">
-              {n.label}
-            </NavLink>
-          ))}
+          {role === 'user' && (
+            <>
+              <form onSubmit={submitSearch} className="flex items-center bg-cream rounded-full px-3 py-2 m-4">
+                <Search className="w-3.5 h-3.5 text-charcoal/40 mr-2" />
+                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search restaurants or food..." className="bg-transparent text-sm outline-none w-full" />
+              </form>
+              {NAV.map((n) => (
+                <NavLink key={n.to} to={n.to} onClick={() => setOpen(false)} className="text-left px-5 py-3 text-sm border-b border-charcoal/5">
+                  {n.label}
+                </NavLink>
+              ))}
+            </>
+          )}
           <div className="flex gap-2 p-4">
             <button onClick={() => { setRole('user'); setOpen(false); }} className="flex-1 py-2 rounded-lg bg-emerald-700 text-white text-sm">User</button>
             <button onClick={() => { setRole('admin'); setOpen(false); }} className="flex-1 py-2 rounded-lg bg-charcoal text-white text-sm">Admin</button>

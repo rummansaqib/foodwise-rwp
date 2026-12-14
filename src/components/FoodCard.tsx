@@ -7,6 +7,7 @@ import Badge from './Badge';
 const STATUS_ICON = { compatible: CheckCircle2, warning: AlertTriangle, incompatible: XCircle };
 const STATUS_COLOR = { compatible: 'text-emerald-600', warning: 'text-gold-600', incompatible: 'text-red-500' };
 
+/** One dish of a menu: price, nutrition and a diet-compatibility badge for the user's profile. */
 export default function FoodCard({
   food, profile, onAdd,
 }: { food: FoodItem; profile?: UserProfile; onAdd?: (food: FoodItem) => void }) {

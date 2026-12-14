@@ -1,3 +1,4 @@
+// A few sample past meals so the History page and the taste model have something to show on first run.
 import { HistoryItem } from '../types';
 import { restaurants } from './restaurants';
 import { menuItems } from './menuItems';

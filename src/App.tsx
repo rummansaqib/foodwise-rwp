@@ -13,18 +13,20 @@ import RestaurantDetails from './pages/user/RestaurantDetails';
 import HealthProfile from './pages/user/HealthProfile';
 import History from './pages/user/History';
 import Favorites from './pages/user/Favorites';
-import Account from './pages/user/Account';
 import About from './pages/user/About';
 
 import AdminDashboard from './pages/admin/Dashboard';
 import RestaurantsAdmin from './pages/admin/RestaurantsAdmin';
 import MenuManagement from './pages/admin/MenuManagement';
-import UsersAdmin from './pages/admin/UsersAdmin';
-import ReviewsAdmin from './pages/admin/ReviewsAdmin';
 import RecommendationAnalytics from './pages/admin/RecommendationAnalytics';
 import DataManagement from './pages/admin/DataManagement';
 import Settings from './pages/admin/Settings';
 
+/**
+ * Chooses which "app" to show. There is no login: the User / Admin buttons
+ * (Navbar and Sidebar) just change `role`, and this component renders either
+ * the user pages or the administrator dashboard.
+ */
 function Shell() {
   const { role } = useApp();
 
@@ -37,8 +39,6 @@ function Shell() {
             <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/restaurants" element={<RestaurantsAdmin />} />
             <Route path="/admin/menus" element={<MenuManagement />} />
-            <Route path="/admin/users" element={<UsersAdmin />} />
-            <Route path="/admin/reviews" element={<ReviewsAdmin />} />
             <Route path="/admin/analytics" element={<RecommendationAnalytics />} />
             <Route path="/admin/data" element={<DataManagement />} />
             <Route path="/admin/settings" element={<Settings />} />
@@ -62,7 +62,6 @@ function Shell() {
           <Route path="/health" element={<HealthProfile />} />
           <Route path="/history" element={<History />} />
           <Route path="/favorites" element={<Favorites />} />
-          <Route path="/account" element={<Account />} />
           <Route path="/about" element={<About />} />
           <Route path="/admin" element={<Navigate to="/" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />

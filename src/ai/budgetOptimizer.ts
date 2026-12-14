@@ -16,7 +16,7 @@ import { FoodCategory, FoodItem, MealCombination, MealItemLine } from '../types'
  *     (about 1,300-1,700 kcal per person) is reached. Beyond that the meal is only
  *     upgraded to better dishes, never padded with absurd quantities.
  *
- * Algorithm (same in backend/app/ai/budget_optimizer.py)
+ * Algorithm
  *   1. cheapest way to feed everyone (unbounded-knapsack DP over servings);
  *   2. reserve money for essentials (bread, drinks) if affordable;
  *   3. upgrade mains by repeated swaps with the best quality gain per rupee;
@@ -46,6 +46,21 @@ const quality = (f: FoodItem) =>
   (f.popular ? 1 : 0) + Math.min(f.protein, 45) / 45 + 0.6 * Math.min(1, f.price / Math.max(1, f.servesPersons) / 1500);
 const serves = (f: FoodItem) => Math.max(1, f.servesPersons || 1);
 
+/**
+ * DYNAMIC PROGRAMMING (unbounded knapsack / "minimum-cost cover").
+ *
+ * Question: what is the CHEAPEST set of main dishes that feeds `persons` people,
+ * when one dish can be ordered more than once?
+ *
+ *   dp[k] = minimum price needed to feed k people      (dp[0] = 0)
+ *   For every k, for every dish m:   dp[min(persons, k + serves(m))] = min( itself, dp[k] + price(m) )
+ *
+ * Each sub-answer dp[k] is solved once and re-used by all larger groups - that
+ * re-use of smaller sub-problems is what makes it dynamic programming. `pick` and
+ * `prev` remember which dish was used so the cheapest basket can be rebuilt.
+ * Complexity: O(persons x number of mains).
+ * Returns the list of dishes (one entry per unit ordered) or null if impossible.
+ */
 function minCover(mains: FoodItem[], persons: number): FoodItem[] | null {
   const INF = 1e15;
   const dp = new Array(persons + 1).fill(INF);
@@ -69,6 +84,7 @@ function minCover(mains: FoodItem[], persons: number): FoodItem[] | null {
 const cover = (units: FoodItem[]) => units.reduce((a, u) => a + serves(u), 0);
 const cost = (units: FoodItem[]) => units.reduce((a, u) => a + u.price, 0);
 
+/** Score of a plan: total dish quality + a bonus for variety - a penalty for wasted servings. */
 function planScore(units: FoodItem[], persons: number): number {
   const distinct = new Set(units.map((u) => u.id)).size;
   const waste = Math.max(0, cover(units) - persons);

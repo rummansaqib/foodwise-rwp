@@ -2,8 +2,7 @@ import { useState } from 'react';
 import { Sparkles, Users, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { findFood } from '../../ai/recommendationEngine';
-import { api } from '../../services/apiClient';
-import { recommendationFromApi } from '../../services/mappers';
+import { checkDietCompatibility } from '../../ai/dietEngine';
 import FilterPanel, { defaultFilters, FilterState, useFacets } from '../../components/FilterPanel';
 import RecommendationCard from '../../components/RecommendationCard';
 import ScoreBreakdown from '../../components/ScoreBreakdown';
@@ -18,8 +17,16 @@ const LOADING_STEPS = [
   'Finding your best matches...',
 ];
 
+/**
+ * FIND FOOD - the main screen.
+ *  1. The user enters budget + number of persons (+ optional filters / a dish name).
+ *  2. runSearch() calls findFood() in ai/recommendationEngine.ts, which builds a
+ *     complete meal for the group at every restaurant and scores it.
+ *  3. The ranked restaurants are shown as cards with the meal, the score breakdown
+ *     and the reasons; "Choose this meal" saves it to the History page.
+ */
 export default function FindFood() {
-  const { profile, restaurants, menuItems, history, addHistoryItem, showToast, isConnected } = useApp();
+  const { profile, restaurants, menuItems, history, addHistoryItem, showToast, logRecommendation } = useApp();
   const [budget, setBudget] = useState(2500);
   const [persons, setPersons] = useState(4);
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
@@ -54,25 +61,6 @@ export default function FindFood() {
       setResults(recs);
     };
 
-    if (isConnected) {
-      // Connected mode: the FastAPI recommendation engine runs on the server (JWT-authenticated).
-      const started = Date.now();
-      api.findFood({
-        budget, persons,
-        area: filters.area,
-        cuisines: filters.cuisines.length ? filters.cuisines : undefined,
-        meal_types: filters.mealTypes.length ? filters.mealTypes : undefined,
-        min_rating: filters.minRating || undefined,
-        max_distance: typeof filters.maxDistance === 'number' ? filters.maxDistance : undefined,
-        diet_types: filters.dietTypes.length ? filters.dietTypes : undefined,
-        spice_levels: filters.spiceLevels.length ? filters.spiceLevels : undefined,
-        dish_query: dish || undefined,
-      })
-        .then((rows) => setTimeout(() => finish(rows.map(recommendationFromApi)), Math.max(0, 900 - (Date.now() - started))))
-        .catch((e: Error) => { clearInterval(stepTimer); setLoading(false); setError(e.message || 'The server could not generate recommendations.'); });
-      return;
-    }
-
     setTimeout(() => {
       const params: FindFoodParams = {
         budget, persons,
@@ -95,6 +83,15 @@ export default function FindFood() {
         },
       };
       const out = findFood({ restaurants, menuItems, profile: effectiveProfile, history, params });
+      // Keep a record of the search for the admin analytics pages
+      const top = out.results[0];
+      logRecommendation({
+        date: new Date().toISOString(), budget, persons,
+        resultCount: out.results.length,
+        topScore: top ? top.score.total : 0,
+        withinBudget: out.results.every((r) => (r.meal?.total ?? r.food.price) <= budget),
+        dietCompatible: top ? checkDietCompatibility(top.food, effectiveProfile.diet).status !== 'incompatible' : false,
+      });
       finish(out.results, out.message);
     }, 1800);
   };

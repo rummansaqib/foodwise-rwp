@@ -5,6 +5,7 @@ import { analyzeHistory } from '../../ai/behaviorAnalyzer';
 import Badge from '../../components/Badge';
 import EmptyState from '../../components/EmptyState';
 
+/** HISTORY page - meals the user chose, with spending and eating-pattern insights (ai/behaviorAnalyzer.ts). */
 export default function History() {
   const { history, restaurants } = useApp();
   const insights = useMemo(() => analyzeHistory(history), [history]);

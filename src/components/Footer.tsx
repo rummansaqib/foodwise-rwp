@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+/** Page footer with project information. */
 export default function Footer() {
   return (
     <footer className="border-t border-charcoal/10 py-8 mt-8">

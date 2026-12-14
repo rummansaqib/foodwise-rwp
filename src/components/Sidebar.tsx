@@ -1,15 +1,14 @@
 import { NavLink } from 'react-router-dom';
 import {
-  LayoutGrid, Store, Utensils, Users, MessageSquare, BarChart3, Database, Settings, Leaf, LogOut,
+  LayoutGrid, Store, Utensils, BarChart3, Database, Settings, Leaf, LogOut,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
+// Left menu of the administrator dashboard (shown only in Admin demo mode).
 const ITEMS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutGrid, end: true },
   { to: '/admin/restaurants', label: 'Restaurants', icon: Store },
   { to: '/admin/menus', label: 'Menus', icon: Utensils },
-  { to: '/admin/users', label: 'Users', icon: Users },
-  { to: '/admin/reviews', label: 'Reviews', icon: MessageSquare },
   { to: '/admin/analytics', label: 'Recommendation Analytics', icon: BarChart3 },
   { to: '/admin/data', label: 'Data Management', icon: Database },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
@@ -36,7 +35,7 @@ export default function Sidebar() {
         ))}
       </nav>
       <button onClick={() => setRole('user')} className="flex items-center gap-2 px-5 py-4 text-sm text-cream/60 hover:text-white border-t border-white/10">
-        <LogOut className="w-4 h-4" /> Switch to User
+        <LogOut className="w-4 h-4" /> Switch to User mode
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+/** ABOUT page - what FoodWise is and how the recommendation works. */
 export default function About() {
   return (
     <div className="max-w-2xl mx-auto px-4 md:px-6 py-10 pb-16 prose-sm">

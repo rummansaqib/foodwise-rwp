@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { ReactNode, useEffect } from 'react';
 
+/** Reusable pop-up window. */
 export default function Modal({
   open, onClose, title, subtitle, children,
 }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {

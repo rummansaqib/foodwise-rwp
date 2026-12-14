@@ -1,3 +1,4 @@
+/** Circular gauge showing the total match score (0-100). */
 export default function ScoreRing({ value }: { value: number }) {
   const circumference = 2 * Math.PI * 26;
   const offset = circumference - (Math.min(100, Math.max(0, value)) / 100) * circumference;

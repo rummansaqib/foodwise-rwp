@@ -1,13 +1,5 @@
 node_modules
 dist
-.venv
-__pycache__
-*.pyc
-*.db
-backend/.env
-.env
-.env.local
 *.tsbuildinfo
-vite.config.js
-vite.config.d.ts
 android
+.DS_Store

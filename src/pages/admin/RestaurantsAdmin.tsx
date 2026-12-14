@@ -16,6 +16,7 @@ const BLANK: Restaurant = {
   image: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600',
 };
 
+/** ADMIN > RESTAURANTS - add, edit and delete restaurants. */
 export default function RestaurantsAdmin() {
   const { restaurants, saveRestaurant, deleteRestaurantById } = useApp();
   const [editing, setEditing] = useState<Restaurant | null>(null);

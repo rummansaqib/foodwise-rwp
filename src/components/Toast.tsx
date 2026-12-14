@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 const ICONS = { success: CheckCircle2, info: Info, error: XCircle };
 const COLORS = { success: 'text-emerald-600', info: 'text-charcoal/70', error: 'text-red-500' };
 
+/** Shows the small pop-up messages stored in AppContext (toasts). */
 export default function ToastContainer() {
   const { toasts, dismissToast } = useApp();
   if (!toasts.length) return null;

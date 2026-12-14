@@ -7,6 +7,7 @@ import EmptyState from '../../components/EmptyState';
 
 type SortKey = 'recommended' | 'rating' | 'nearest' | 'price' | 'newest';
 
+/** RESTAURANTS page - browse and search all restaurants. */
 export default function Restaurants() {
   const { restaurants, menuItems } = useApp();
   const [params] = useSearchParams();

@@ -1,14 +1,15 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Search, Store, History, User } from 'lucide-react';
+import { Home, Search, Store, History, HeartPulse } from 'lucide-react';
 
 const ITEMS = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/find-food', label: 'Find', icon: Search },
   { to: '/restaurants', label: 'Restaurants', icon: Store },
   { to: '/history', label: 'History', icon: History },
-  { to: '/account', label: 'Profile', icon: User },
+  { to: '/health', label: 'Health', icon: HeartPulse },
 ];
 
+// Bottom tab bar shown on phones in User mode.
 export default function MobileBottomNav() {
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-charcoal/10 flex justify-around py-2">

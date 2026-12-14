@@ -1,3 +1,4 @@
+// BEHAVIOR ANALYZER: reads the meal history and finds repeated restaurants / dishes and the favourite cuisine (shown on the History page).
 import { HistoryItem } from '../types';
 
 export interface BehaviorInsights {

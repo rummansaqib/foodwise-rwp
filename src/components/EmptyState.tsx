@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
+/** Friendly 'nothing here yet' box with an optional button. */
 export default function EmptyState({
   icon, title, message, actionLabel, actionTo,
 }: { icon: ReactNode; title: string; message: string; actionLabel?: string; actionTo?: string }) {

@@ -1,4 +1,4 @@
-import { RestDef } from './types';
+import { RestDef } from './restaurantDefinition';
 
 // Desi, BBQ, karahi and traditional Pakistani restaurants
 export const PART1: RestDef[] = [

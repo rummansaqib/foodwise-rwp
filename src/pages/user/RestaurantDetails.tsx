@@ -1,30 +1,26 @@
 import { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Heart, MapPin, Star, MessageSquare, Sparkles } from 'lucide-react';
+import { Heart, MapPin } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import RatingStars from '../../components/RatingStars';
 import Badge from '../../components/Badge';
 import FoodCard from '../../components/FoodCard';
-import Modal from '../../components/Modal';
-import ReviewCard from '../../components/ReviewCard';
 import EmptyState from '../../components/EmptyState';
-import { FoodItem, Review } from '../../types';
+import { FoodItem } from '../../types';
 
+/**
+ * RESTAURANT DETAILS - one restaurant: photo, rating, cuisines and its full menu
+ * with a category filter. Each dish shows how well it fits the user's diet profile
+ * (FoodCard). The rating shown is the restaurant's fixed demo rating.
+ */
 export default function RestaurantDetails() {
   const { id } = useParams();
-  const {
-    restaurants, menuItems, myReviews, currentUserId, profile, isFavorite, toggleFavorite, addReview, isConnected, authUser,
-  } = useApp();
+  const { restaurants, menuItems, profile, isFavorite, toggleFavorite } = useApp();
   const [category, setCategory] = useState<string>('All');
-  const [showReviewForm, setShowReviewForm] = useState(false);
   const [meal, setMeal] = useState<FoodItem[]>([]);
 
   const restaurant = restaurants.find((r) => r.id === id);
   const menu = useMemo(() => menuItems.filter((m) => m.restaurantId === id), [menuItems, id]);
-  const restaurantReviews = useMemo(
-    () => myReviews.filter((r) => r.restaurantId === id && r.status === 'approved').sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [myReviews, id],
-  );
   const categories = ['All', ...Array.from(new Set(menu.map((m) => m.category)))];
   const filteredMenu = category === 'All' ? menu : menu.filter((m) => m.category === category);
 
@@ -38,16 +34,6 @@ export default function RestaurantDetails() {
 
   const fav = isFavorite({ restaurantId: restaurant.id });
   const mealTotal = meal.reduce((sum, f) => sum + f.price, 0);
-
-  const insight = restaurantReviews.length
-    ? {
-        taste: avg(restaurantReviews.map((r) => r.foodQuality)),
-        portion: avg(restaurantReviews.map((r) => r.portion)),
-        price: avg(restaurantReviews.map((r) => r.price)),
-        service: avg(restaurantReviews.map((r) => r.service)),
-        cleanliness: avg(restaurantReviews.map((r) => r.cleanliness)),
-      }
-    : null;
 
   return (
     <div className="max-w-4xl mx-auto px-4 md:px-6 py-8 pb-16">
@@ -76,29 +62,8 @@ export default function RestaurantDetails() {
 
         <div className="flex gap-2 mt-4 flex-wrap">
           <Link to="/find-food" className="text-sm font-medium text-white bg-emerald-700 rounded-lg px-4 py-2 hover:bg-emerald-800 transition-colors">Get Recommendation</Link>
-          <button onClick={() => setShowReviewForm(true)} className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 transition-colors flex items-center gap-1.5">
-            <MessageSquare className="w-3.5 h-3.5" /> Write Review
-          </button>
         </div>
       </div>
-
-      {insight && (
-        <div className="mt-6 bg-white rounded-xl border border-charcoal/5 shadow-soft p-4">
-          <p className="text-xs font-medium text-emerald-700 mb-2 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> AI insights from your own reviews</p>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-            {(['taste', 'portion', 'price', 'service', 'cleanliness'] as const).map((k) => (
-              <div key={k}>
-                <p className="text-xs text-charcoal/50 capitalize">{k}</p>
-                <div className="flex justify-center mt-1">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className={`w-3.5 h-3.5 ${i < Math.round(insight[k]) ? 'fill-gold-500 text-gold-500' : 'text-charcoal/15'}`} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
 
       <div className="mt-8">
         <h2 className="font-display text-lg font-semibold text-charcoal mb-3">Menu</h2>
@@ -127,89 +92,6 @@ export default function RestaurantDetails() {
           <button onClick={() => setMeal([])} className="text-xs text-cream/70 underline">Clear</button>
         </div>
       )}
-
-      <div className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-charcoal">Your reviews</h2>
-        <p className="text-xs text-charcoal/50 mb-3">Reviews and ratings are private. Only you can see what you write here, and it does not change the restaurant's public rating.</p>
-        {restaurantReviews.length === 0 ? (
-          <EmptyState icon={<MessageSquare className="w-6 h-6" />} title="You have not reviewed this restaurant" message="Write a private review to keep your own notes and rating." />
-        ) : (
-          <div className="space-y-3">
-            {restaurantReviews.map((r) => <ReviewCard key={r.id} review={r} />)}
-          </div>
-        )}
-      </div>
-
-      <ReviewFormModal
-        open={showReviewForm}
-        onClose={() => setShowReviewForm(false)}
-        onSubmit={(data) => {
-          const review: Review = {
-            id: `rev${Date.now()}`,
-            restaurantId: restaurant.id,
-            userId: currentUserId,
-            userName: authUser ? authUser.name : profile.name,
-            date: new Date().toISOString().slice(0, 10),
-            status: 'approved',
-            ...data,
-          };
-          addReview(review);
-          setShowReviewForm(false);
-        }}
-      />
     </div>
-  );
-}
-
-function avg(nums: number[]) { return nums.reduce((a, b) => a + b, 0) / nums.length; }
-
-function ReviewFormModal({
-  open, onClose, onSubmit,
-}: { open: boolean; onClose: () => void; onSubmit: (data: Omit<Review, 'id' | 'restaurantId' | 'userId' | 'userName' | 'date' | 'status'>) => void }) {
-  const [rating, setRating] = useState(4);
-  const [comment, setComment] = useState('');
-  const [foodQuality, setFoodQuality] = useState(4);
-  const [service, setService] = useState(4);
-  const [portion, setPortion] = useState(4);
-  const [price, setPrice] = useState(4);
-  const [cleanliness, setCleanliness] = useState(4);
-
-  const field = (label: string, value: number, setValue: (n: number) => void) => (
-    <div>
-      <label className="text-xs font-medium text-charcoal/60 block mb-1">{label}: {value}</label>
-      <input type="range" min={1} max={5} value={value} onChange={(e) => setValue(Number(e.target.value))} className="w-full accent-emerald-700" />
-    </div>
-  );
-
-  return (
-    <Modal open={open} onClose={onClose} title="Write a Review">
-      <div className="space-y-3">
-        {field('Overall Rating', rating, setRating)}
-        <div>
-          <label className="text-xs font-medium text-charcoal/60 block mb-1">Comment</label>
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            rows={3}
-            placeholder="Food was amazing but service was slow..."
-            className="w-full border border-charcoal/15 rounded-lg px-3 py-2 text-sm"
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          {field('Food Quality', foodQuality, setFoodQuality)}
-          {field('Service', service, setService)}
-          {field('Portion', portion, setPortion)}
-          {field('Price', price, setPrice)}
-        </div>
-        {field('Cleanliness', cleanliness, setCleanliness)}
-        <button
-          disabled={!comment.trim()}
-          onClick={() => onSubmit({ rating, comment, foodQuality, service, portion, price, cleanliness })}
-          className="w-full bg-emerald-700 disabled:opacity-40 text-white font-medium py-2.5 rounded-lg hover:bg-emerald-800 transition-colors"
-        >
-          Submit Review
-        </button>
-      </div>
-    </Modal>
   );
 }

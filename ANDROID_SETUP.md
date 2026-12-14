@@ -39,32 +39,6 @@ npx cap open android
 Android Studio will open the `android/` folder as a normal Gradle project.
 Press **Run ▶** to install it on an emulator or a connected device.
 
-## Connecting to the backend from Android
-
-If you want real accounts/database (not just the offline demo mode), run
-the FastAPI backend (see `backend/README.md`) on your development machine,
-then point the app at it **before running `npm run build`**:
-
-Create a `.env` file in the project root:
-
-```
-# Android emulator: 10.0.2.2 is a special alias for your host machine's localhost
-VITE_API_BASE_URL=http://10.0.2.2:8000
-
-# Physical device on the same Wi-Fi: use your computer's actual LAN IP instead
-# VITE_API_BASE_URL=http://192.168.1.5:8000
-```
-
-Then rebuild and re-sync:
-
-```bash
-npm run build
-npx cap sync android
-```
-
-If no backend is reachable, the app automatically falls back to its local
-offline demo dataset — it will still fully function on the device either way.
-
 ## Re-syncing after any frontend change
 
 Every time you change the React app, repeat steps 2 and 5:

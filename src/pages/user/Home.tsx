@@ -7,6 +7,7 @@ import RecommendationCard from '../../components/RecommendationCard';
 import ScoreBreakdown from '../../components/ScoreBreakdown';
 import { Recommendation } from '../../types';
 
+/** HOME page - introduction and shortcuts to Find Food. */
 export default function Home() {
   const { profile, restaurants, menuItems, history } = useApp();
   const [modalRec, setModalRec] = useState<Recommendation | null>(null);

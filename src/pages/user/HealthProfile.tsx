@@ -10,6 +10,7 @@ const DIETARY: DietaryPreference[] = ['No Preference', 'Vegetarian', 'Vegan', 'L
 const RESTRICTIONS: DietaryRestriction[] = ['Lactose intolerance', 'Gluten avoidance', 'Nut allergy', 'Egg allergy', 'Seafood allergy', 'Vegetarian', 'Vegan'];
 const SPICE: SpicePreference[] = ['No Preference', 'Mild', 'Medium', 'Spicy'];
 
+/** HEALTH & DIET page - goal, diet type, allergies and spice level. The engine uses these in every search. */
 export default function HealthProfile() {
   const { profile, updateProfile, restaurants } = useApp();
   // only cuisines / meal types that have at least one restaurant in the database

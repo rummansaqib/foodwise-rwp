@@ -148,29 +148,6 @@ export interface UserProfile {
   joinedDate: string;
 }
 
-export interface AuthState {
-  token: string | null;
-  backendAvailable: boolean;
-  isAuthenticated: boolean;
-}
-
-export interface Review {
-  id: string;
-  restaurantId: string;
-  userId: string;
-  userName: string;
-  rating: number;
-  comment: string;
-  foodQuality: number;
-  service: number;
-  portion: number;
-  price: number;
-  cleanliness: number;
-  date: string;
-  status: 'approved' | 'hidden';
-  sentiment?: SentimentResult;
-}
-
 export interface HistoryItem {
   id: string;
   restaurantId: string;
@@ -256,35 +233,6 @@ export interface WeatherContext {
 export interface AppContextData {
   weather: WeatherContext;
   timeOfDay: 'Morning' | 'Afternoon' | 'Evening' | 'Late Night';
-}
-
-export interface SentimentAspect {
-  label: 'Taste' | 'Service' | 'Portion' | 'Price' | 'Cleanliness' | 'Ambience';
-  sentiment: 'Positive' | 'Negative' | 'Neutral';
-}
-
-export interface SentimentResult {
-  overall: 'Positive' | 'Negative' | 'Mixed' | 'Neutral';
-  aspects: SentimentAspect[];
-}
-
-export interface RestaurantInsight {
-  restaurantId: string;
-  taste: number; // 1-5 derived star rating
-  portion: number;
-  price: number;
-  service: number;
-  cleanliness: number;
-  reviewsAnalyzed: number;
-}
-
-export interface AdminUserRow {
-  id: string;
-  name: string;
-  goal: Goal;
-  favoriteCuisine: CuisineType;
-  mealsThisWeek: number;
-  lastActive: string;
 }
 
 export interface ToastMessage {
