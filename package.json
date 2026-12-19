@@ -3,12 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "AI-Powered Personalized Food Discovery & Recommendation System for Rawalpindi (FYP Prototype)",
+  "description": "FoodWise RWP - AI-powered food discovery and meal planning for Rawalpindi (React + FastAPI)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.2",
@@ -33,6 +34,7 @@
     "postcss": "^8.4.39",
     "tailwindcss": "^3.4.4",
     "typescript": "^5.5.3",
-    "vite": "^5.3.4"
+    "vite": "^5.3.4",
+    "vitest": "^1.6.0"
   }
 }

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from app.core.database import Base, engine, SessionLocal
 from app.core.security import hash_password
+from app.core.ratings import recompute_rating
 from app.models.db_models import Restaurant, MenuItem, User, Review, HistoryItem, CatalogMeta
 from app.ai.sentiment_analyzer import analyze_review
 
@@ -62,7 +63,7 @@ def seed(if_empty: bool = False) -> None:
         for r in data["restaurants"]:
             row = Restaurant(
                 name=r["name"], description=r["description"], address=r["address"], area=r["area"],
-                latitude=r["latitude"], longitude=r["longitude"], rating=r["rating"],
+                latitude=r["latitude"], longitude=r["longitude"], rating=r["rating"], base_rating=r["rating"],
                 review_count=r["reviewCount"], price_level=r["priceLevel"], cuisines=r["cuisines"],
                 meal_types=r["mealTypes"], distance_km=r["distance"], opening_date=r["openingDate"],
                 is_open=r["isOpen"], image=r["image"],
@@ -118,6 +119,10 @@ def seed(if_empty: bool = False) -> None:
                 sentiment_overall=s["overall"], sentiment_aspects={a["label"]: a["sentiment"] for a in s["aspects"]},
                 created_at=datetime.fromisoformat(rv["date"]),
             ))
+
+        db.flush()
+        for restaurant in db.query(Restaurant).all():
+            recompute_rating(db, restaurant)  # shown rating = blend of the base rating and the seeded reviews
 
         # Small eating history for the demo user (3 visits to the same restaurant -> behaviour insight)
         for h, days_ago in zip(data["history"], [6, 5, 3, 1]):

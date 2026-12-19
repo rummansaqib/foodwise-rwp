@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
 // Base path is configurable via the VITE_BASE_PATH env var so this project
@@ -11,6 +11,7 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   base: process.env.VITE_BASE_PATH || '/',
+  test: { include: ['tests/**/*.test.ts'] }, // unit tests of the AI code (npm test)
   server: {
     proxy: {
       '/api': { target: process.env.FOODWISE_GATEWAY_URL || 'http://127.0.0.1:8080', changeOrigin: true },

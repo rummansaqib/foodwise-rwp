@@ -17,6 +17,7 @@ const BLANK = (restaurantId: string): FoodItem => ({
   image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?w=600', popular: false,
 });
 
+/** ADMIN > MENUS - add, edit and delete the dishes of any restaurant. */
 export default function MenuManagement() {
   const { restaurants, menuItems, saveMenuItem, deleteMenuItemById } = useApp();
   const [restaurantId, setRestaurantId] = useState(restaurants[0]?.id || '');

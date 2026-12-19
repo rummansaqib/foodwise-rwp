@@ -1,5 +1,6 @@
 import { LucideIcon } from 'lucide-react';
 
+/** Number card used on the admin dashboard. */
 export default function StatCard({ label, value, icon: Icon }: { label: string; value: string | number; icon: LucideIcon }) {
   return (
     <div className="bg-white rounded-xl border border-charcoal/5 shadow-soft p-4">

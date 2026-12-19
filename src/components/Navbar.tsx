@@ -12,8 +12,9 @@ const NAV = [
   { to: '/health', label: 'Health & Diet' },
 ];
 
+/** Top bar. Guests see Log in / Sign up; signed-in users see their name and Log out; admins also get the Admin panel link. */
 export default function Navbar() {
-  const { role, setRole, isConnected, authUser, profile } = useApp();
+  const { role, setRole, authUser, isGuest, isAdmin, logout } = useApp();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
@@ -59,17 +60,24 @@ export default function Navbar() {
         )}
 
         <div className="flex items-center gap-3 shrink-0">
-          {role === 'user' && (
-            <Link to="/account" className="hidden sm:flex items-center gap-1.5 text-xs font-medium text-charcoal/70 hover:text-charcoal">
-              <UserCircle className="w-4 h-4" />
-              {authUser ? authUser.name.split(' ')[0] : profile.name.split(' ')[0]}
-            </Link>
+          {/* Guest: login / sign up.  Signed in: name + log out (+ admin panel link for administrators). */}
+          {isGuest ? (
+            <div className="hidden sm:flex items-center gap-2 text-xs font-medium">
+              <span className="px-2 py-1 rounded-full bg-charcoal/5 text-charcoal/50">Guest</span>
+              <Link to="/account" className="px-3 py-1.5 rounded-full text-charcoal/70 hover:bg-charcoal/5">Log in</Link>
+              <Link to="/account?mode=signup" className="px-3 py-1.5 rounded-full bg-emerald-700 text-white hover:bg-emerald-800">Sign up</Link>
+            </div>
+          ) : (
+            <div className="hidden sm:flex items-center gap-2 text-xs font-medium">
+              <Link to="/account" className="flex items-center gap-1.5 text-charcoal/70 hover:text-charcoal">
+                <UserCircle className="w-4 h-4" /> {authUser!.name.split(' ')[0]}
+              </Link>
+              {isAdmin && (
+                <button onClick={() => setRole('admin')} className="px-3 py-1.5 rounded-full bg-charcoal text-white">Admin panel</button>
+              )}
+              <button onClick={logout} className="px-3 py-1.5 rounded-full border border-charcoal/15 text-charcoal/70 hover:bg-charcoal/5">Log out</button>
+            </div>
           )}
-          <div className="hidden sm:flex items-center gap-1 bg-charcoal/5 rounded-full p-1 text-xs font-medium">
-            <span className="px-2 text-charcoal/40">Prototype Demo Mode</span>
-            <button onClick={() => setRole('user')} className={`px-3 py-1.5 rounded-full transition-colors ${role === 'user' ? 'bg-emerald-700 text-white' : 'text-charcoal/60'}`}>User</button>
-            <button onClick={() => setRole('admin')} className={`px-3 py-1.5 rounded-full transition-colors ${role === 'admin' ? 'bg-charcoal text-white' : 'text-charcoal/60'}`}>Admin</button>
-          </div>
           <button onClick={() => setOpen((o) => !o)} className="lg:hidden text-charcoal" aria-label="Toggle menu">
             <MenuIcon className="w-5 h-5" />
           </button>
@@ -88,8 +96,17 @@ export default function Navbar() {
             </NavLink>
           ))}
           <div className="flex gap-2 p-4">
-            <button onClick={() => { setRole('user'); setOpen(false); }} className="flex-1 py-2 rounded-lg bg-emerald-700 text-white text-sm">User</button>
-            <button onClick={() => { setRole('admin'); setOpen(false); }} className="flex-1 py-2 rounded-lg bg-charcoal text-white text-sm">Admin</button>
+            {isGuest ? (
+              <>
+                <Link to="/account" onClick={() => setOpen(false)} className="flex-1 py-2 rounded-lg border border-charcoal/15 text-sm text-center">Log in</Link>
+                <Link to="/account?mode=signup" onClick={() => setOpen(false)} className="flex-1 py-2 rounded-lg bg-emerald-700 text-white text-sm text-center">Sign up</Link>
+              </>
+            ) : (
+              <>
+                {isAdmin && <button onClick={() => { setRole('admin'); setOpen(false); }} className="flex-1 py-2 rounded-lg bg-charcoal text-white text-sm">Admin panel</button>}
+                <button onClick={() => { logout(); setOpen(false); }} className="flex-1 py-2 rounded-lg border border-charcoal/15 text-sm">Log out</button>
+              </>
+            )}
           </div>
         </div>
       )}

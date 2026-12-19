@@ -1,8 +1,8 @@
 import { CuisineType, MealType, Restaurant, RwpArea } from '../types';
-import { PART1 } from './catalog/part1';
-import { PART2 } from './catalog/part2';
-import { PART3 } from './catalog/part3';
-import { RestDef } from './catalog/types';
+import { PART1 } from './catalog/desiAndBbq';
+import { PART2 } from './catalog/fastFoodAndPizza';
+import { PART3 } from './catalog/cafesBakeriesAndMore';
+import { RestDef } from './catalog/restaurantDefinition';
 
 // Maps each cuisine to the Meal Type filter tags used across the app.
 const CUISINE_TO_MEAL_TYPES: Record<string, MealType[]> = {

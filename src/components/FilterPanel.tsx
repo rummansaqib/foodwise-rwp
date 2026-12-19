@@ -69,6 +69,7 @@ export function useFacets() {
   }, [restaurants, menuItems]);
 }
 
+/** Optional filters of the Find Food page (area, cuisine, meal type, diet types, spice, rating, distance). */
 export default function FilterPanel({
   filters, onChange,
 }: { filters: FilterState; onChange: (f: FilterState) => void }) {

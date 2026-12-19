@@ -6,7 +6,7 @@ import { restaurants, RESTAURANT_DEFS } from './restaurants';
 // Dish names, categories and serving sizes follow the restaurants' real
 // menus. PRICES ARE ESTIMATES (PKR) and NUTRITION VALUES are rough
 // demonstration figures derived from the dish category - verify before use.
-// Menu strings are "Name|CategoryCode|Price|ServesPersons" (see catalog/types.ts).
+// Menu strings are "Name|CategoryCode|Price|ServesPersons" (see catalog/restaurantDefinition.ts).
 // ---------------------------------------------------------------------------
 
 const CAT: Record<string, FoodCategory> = {

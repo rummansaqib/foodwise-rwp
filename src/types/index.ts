@@ -2,7 +2,7 @@
 // FoodWise RWP — Core Type Definitions
 // ---------------------------------------------------------------------------
 
-export type DemoRole = 'user' | 'admin';
+export type ViewMode = 'user' | 'admin';
 
 export type Goal =
   | 'Weight Loss'

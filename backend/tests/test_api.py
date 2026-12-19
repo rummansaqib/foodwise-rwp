@@ -35,7 +35,7 @@ def test_profile_update(client, user_h):
 # ---------- catalog ----------
 def test_catalog_matches_frontend_dataset(client):
     d = client.get("/catalog").json()
-    assert len(d["restaurants"]) >= 55 and len(d["menu_items"]) >= 600 and d["reviews"] == []
+    assert len(d["restaurants"]) >= 55 and len(d["menu_items"]) >= 600 
 
 
 def test_restaurant_endpoints(client):
@@ -48,10 +48,6 @@ def test_restaurant_endpoints(client):
 
 
 # ---------- recommendation ----------
-def test_find_food_requires_auth(client):
-    assert client.post("/recommend/find-food", json={"budget": 3000, "persons": 4}).status_code == 401
-
-
 def test_find_food_budget_and_ordering(client, user_h):
     L = client.post("/recommend/find-food", headers=user_h, json={"budget": 3000, "persons": 4}).json()
     assert L and all(x["meal"]["total"] <= 3000 for x in L)
@@ -89,31 +85,44 @@ def test_favorite_toggle(client, user_h):
     assert a["favorited"] is True and b["favorited"] is False
 
 
-def test_reviews_are_private_and_do_not_change_public_rating(client, user_h, admin_h):
+def test_reviews_are_public_and_update_the_rating(client, user_h, admin_h):
     before = client.get("/restaurants/2").json()
-    r = client.post("/reviews", headers=user_h, json={
-        "restaurant_id": 2, "rating": 5, "comment": "Excellent taste and very clean, friendly service.",
-        "food_quality": 5, "service": 5, "portion": 4, "price": 4, "cleanliness": 5})
-    assert r.status_code == 200 and r.json()["sentiment_overall"] == "Positive" and r.json()["user_name"] == "Demo User"
+    body = {"restaurant_id": 2, "rating": 1, "comment": "Cold food and slow service.",
+            "food_quality": 1, "service": 1, "portion": 2, "price": 2, "cleanliness": 3}
+    r = client.post("/reviews", headers=user_h, json=body)
+    assert r.status_code == 200, r.text
     after = client.get("/restaurants/2").json()
-    assert after["review_count"] == before["review_count"] and after["rating"] == before["rating"]
-    assert client.post("/reviews", json={}).status_code in (401, 422)
-    # the author sees it ...
-    mine = client.get("/reviews/mine", headers=user_h).json()
-    assert [x["id"] for x in mine] == [r.json()["id"]] or r.json()["id"] in [x["id"] for x in mine]
-    assert all(x["user_name"] == "Demo User" for x in mine)
-    # ... nobody else does: another user and the public catalog get nothing of it
-    other = client.post("/auth/signup", json={"name": "Other Person", "email": "other.private@test.pk", "password": "secret123"}).json()
-    oh = {"Authorization": f"Bearer {other['access_token']}"}
-    assert client.get("/reviews/mine", headers=oh).json() == []
-    assert client.get("/reviews/restaurant/2", headers=oh).json() == []
-    assert client.get("/catalog").json()["reviews"] == []
-    assert client.get("/reviews/restaurant/2").status_code == 401
-    # the administrator can still moderate every review
-    assert any(x["id"] == r.json()["id"] for x in client.get("/admin/reviews", headers=admin_h).json())
+    assert after["rating"] < before["rating"]                     # a 1-star review lowers the average
+    assert after["review_count"] == before["review_count"] + 1
+    # guests (no token) can read the approved reviews
+    public = client.get("/reviews/restaurant/2").json()
+    assert any(x["id"] == r.json()["id"] for x in public)
+    # posting again edits the same review (one review per user per restaurant)
+    body["rating"] = 5; body["comment"] = "Much better on my second visit, great taste."
+    again = client.post("/reviews", headers=user_h, json=body).json()
+    assert again["id"] == r.json()["id"]
+    assert client.get("/restaurants/2").json()["review_count"] == before["review_count"] + 1
+    # writing a review needs an account
+    assert client.post("/reviews", json=body).status_code == 401
+    # hiding the review removes it from the public list and from the rating
+    assert client.patch(f"/admin/reviews/{again['id']}", headers=admin_h, json={"status": "hidden"}).status_code == 200
+    assert not any(x["id"] == again["id"] for x in client.get("/reviews/restaurant/2").json())
+    assert client.get("/restaurants/2").json()["review_count"] == before["review_count"]
+    # the author can delete their own review
+    client.patch(f"/admin/reviews/{again['id']}", headers=admin_h, json={"status": "approved"})
+    assert client.delete(f"/reviews/{again['id']}", headers=user_h).json()["deleted"] is True
 
 
-# ---------- admin: RBAC + CRUD ----------
+def test_guest_can_find_food_without_an_account(client):
+    r = client.post("/recommend/find-food", json={"budget": 3000, "persons": 3})
+    assert r.status_code == 200, r.text
+    assert len(r.json()) > 0 and all(x["meal"]["total"] <= 3000 for x in r.json())
+
+
+def test_guest_cannot_use_private_endpoints(client):
+    for path in ("/history", "/favorites", "/auth/me", "/reviews/mine", "/admin/stats"):
+        assert client.get(path).status_code == 401
+
 def test_admin_requires_admin(client, user_h, admin_h):
     assert client.get("/admin/stats").status_code == 401
     assert client.get("/admin/stats", headers=user_h).status_code == 403

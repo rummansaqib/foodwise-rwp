@@ -8,7 +8,7 @@ import { useApp } from '../../context/AppContext';
 import StatCard from '../../components/StatCard';
 import RatingStars from '../../components/RatingStars';
 import Badge from '../../components/Badge';
-import { adminUsers } from '../../data/users';
+import { adminUsers } from '../../data/demoUsers';
 
 const PIE_COLORS = ['#157a56', '#DB9A3A', '#7ccfa9', '#1F2421', '#45b285', '#E7E2D6', '#C4832A'];
 const ACTIVITY_DATA = [
@@ -16,6 +16,7 @@ const ACTIVITY_DATA = [
   { day: 'Thu', users: 61 }, { day: 'Fri', users: 74 }, { day: 'Sat', users: 88 }, { day: 'Sun', users: 65 },
 ];
 
+/** ADMIN DASHBOARD - totals and charts (live from the database when the server runs). */
 export default function AdminDashboard() {
   const { restaurants, menuItems, reviews, history, isAdmin } = useApp();
   const [live, setLive] = useState<any>(null);
@@ -41,7 +42,7 @@ export default function AdminDashboard() {
   return (
     <div className="p-6 md:p-8 max-w-6xl mx-auto pb-20 md:pb-8">
       <h1 className="font-display text-2xl font-bold text-charcoal mb-1">Dashboard</h1>
-      <p className="text-charcoal/50 text-sm mb-6">{isAdmin ? 'Live data from the FoodWise database.' : 'Prototype Mode — demo metrics, not live production data.'}</p>
+      <p className="text-charcoal/50 text-sm mb-6">{isAdmin ? 'Live data from the FoodWise database.' : 'Offline sample metrics. Log in as administrator to see live database figures.'}</p>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
         {stats.map((s) => <StatCard key={s.label} label={s.label} value={s.value} icon={s.icon} />)}

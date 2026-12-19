@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Heart, MapPin, Star, MessageSquare, Sparkles } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -10,21 +10,27 @@ import ReviewCard from '../../components/ReviewCard';
 import EmptyState from '../../components/EmptyState';
 import { FoodItem, Review } from '../../types';
 
+/**
+ * RESTAURANT DETAILS - photo, star rating, menu, and the PUBLIC reviews of this restaurant.
+ * Everyone (guests too) can read reviews; a signed-in user can write, edit or delete their own
+ * review. Each change recalculates the restaurant's star rating on the server.
+ */
 export default function RestaurantDetails() {
   const { id } = useParams();
   const {
-    restaurants, menuItems, myReviews, currentUserId, profile, isFavorite, toggleFavorite, addReview, isConnected, authUser,
+    restaurants, menuItems, profile, authUser, isGuest, isConnected, backendAvailable, isFavorite, toggleFavorite,
+    loadRestaurantReviews, submitReview, deleteOwnReview,
   } = useApp();
+  const [restaurantReviews, setRestaurantReviews] = useState<Review[]>([]);
+  const refreshReviews = () => { if (id) loadRestaurantReviews(id).then(setRestaurantReviews); };
+  useEffect(refreshReviews, [id, backendAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
+  const myReview = authUser ? restaurantReviews.find((r) => r.userId === String(authUser.id)) : undefined;
   const [category, setCategory] = useState<string>('All');
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [meal, setMeal] = useState<FoodItem[]>([]);
 
   const restaurant = restaurants.find((r) => r.id === id);
   const menu = useMemo(() => menuItems.filter((m) => m.restaurantId === id), [menuItems, id]);
-  const restaurantReviews = useMemo(
-    () => myReviews.filter((r) => r.restaurantId === id && r.status === 'approved').sort((a, b) => (a.date < b.date ? 1 : -1)),
-    [myReviews, id],
-  );
   const categories = ['All', ...Array.from(new Set(menu.map((m) => m.category)))];
   const filteredMenu = category === 'All' ? menu : menu.filter((m) => m.category === category);
 
@@ -76,15 +82,21 @@ export default function RestaurantDetails() {
 
         <div className="flex gap-2 mt-4 flex-wrap">
           <Link to="/find-food" className="text-sm font-medium text-white bg-emerald-700 rounded-lg px-4 py-2 hover:bg-emerald-800 transition-colors">Get Recommendation</Link>
-          <button onClick={() => setShowReviewForm(true)} className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 transition-colors flex items-center gap-1.5">
-            <MessageSquare className="w-3.5 h-3.5" /> Write Review
-          </button>
+          {isGuest ? (
+            <Link to="/account" className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 transition-colors flex items-center gap-1.5">
+              <MessageSquare className="w-3.5 h-3.5" /> Log in to write a review
+            </Link>
+          ) : (
+            <button onClick={() => setShowReviewForm(true)} disabled={!isConnected} className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 disabled:opacity-40 transition-colors flex items-center gap-1.5">
+              <MessageSquare className="w-3.5 h-3.5" /> {myReview ? 'Edit your review' : 'Write review'}
+            </button>
+          )}
         </div>
       </div>
 
       {insight && (
         <div className="mt-6 bg-white rounded-xl border border-charcoal/5 shadow-soft p-4">
-          <p className="text-xs font-medium text-emerald-700 mb-2 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> AI insights from your own reviews</p>
+          <p className="text-xs font-medium text-emerald-700 mb-2 flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5" /> AI insights from customer reviews</p>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
             {(['taste', 'portion', 'price', 'service', 'cleanliness'] as const).map((k) => (
               <div key={k}>
@@ -129,32 +141,41 @@ export default function RestaurantDetails() {
       )}
 
       <div className="mt-10">
-        <h2 className="font-display text-lg font-semibold text-charcoal">Your reviews</h2>
-        <p className="text-xs text-charcoal/50 mb-3">Reviews and ratings are private. Only you can see what you write here, and it does not change the restaurant's public rating.</p>
+        <h2 className="font-display text-lg font-semibold text-charcoal">Customer reviews ({restaurantReviews.length})</h2>
+        <p className="text-xs text-charcoal/50 mb-3">
+          Rating {restaurant.rating.toFixed(1)} / 5 from {restaurant.reviewCount} review{restaurant.reviewCount === 1 ? '' : 's'}. Every new review updates this rating.
+        </p>
         {restaurantReviews.length === 0 ? (
-          <EmptyState icon={<MessageSquare className="w-6 h-6" />} title="You have not reviewed this restaurant" message="Write a private review to keep your own notes and rating." />
+          <EmptyState icon={<MessageSquare className="w-6 h-6" />} title="No reviews yet" message={backendAvailable ? 'Be the first to review this restaurant.' : 'Reviews are available when the FoodWise server is running.'} />
         ) : (
           <div className="space-y-3">
-            {restaurantReviews.map((r) => <ReviewCard key={r.id} review={r} />)}
+            {restaurantReviews.map((r) => (
+              <div key={r.id}>
+                <ReviewCard review={r} />
+                {myReview?.id === r.id && (
+                  <button onClick={() => deleteOwnReview(r.id).then(refreshReviews)} className="text-xs text-red-600 underline mt-1 ml-1">Delete my review</button>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>
 
       <ReviewFormModal
         open={showReviewForm}
+        initial={myReview}
         onClose={() => setShowReviewForm(false)}
-        onSubmit={(data) => {
+        onSubmit={async (data) => {
           const review: Review = {
-            id: `rev${Date.now()}`,
+            id: myReview?.id ?? 'new',
             restaurantId: restaurant.id,
-            userId: currentUserId,
-            userName: authUser ? authUser.name : profile.name,
+            userId: String(authUser?.id ?? ''),
+            userName: authUser?.name ?? '',
             date: new Date().toISOString().slice(0, 10),
             status: 'approved',
             ...data,
           };
-          addReview(review);
-          setShowReviewForm(false);
+          if (await submitReview(review)) { setShowReviewForm(false); refreshReviews(); }
         }}
       />
     </div>
@@ -163,16 +184,24 @@ export default function RestaurantDetails() {
 
 function avg(nums: number[]) { return nums.reduce((a, b) => a + b, 0) / nums.length; }
 
+/** Pop-up form: clickable 1-5 stars for the overall rating, a comment, and five aspect sliders. */
 function ReviewFormModal({
-  open, onClose, onSubmit,
-}: { open: boolean; onClose: () => void; onSubmit: (data: Omit<Review, 'id' | 'restaurantId' | 'userId' | 'userName' | 'date' | 'status'>) => void }) {
-  const [rating, setRating] = useState(4);
-  const [comment, setComment] = useState('');
-  const [foodQuality, setFoodQuality] = useState(4);
-  const [service, setService] = useState(4);
-  const [portion, setPortion] = useState(4);
-  const [price, setPrice] = useState(4);
-  const [cleanliness, setCleanliness] = useState(4);
+  open, onClose, onSubmit, initial,
+}: { open: boolean; onClose: () => void; initial?: Review; onSubmit: (data: Omit<Review, 'id' | 'restaurantId' | 'userId' | 'userName' | 'date' | 'status'>) => void }) {
+  const [rating, setRating] = useState(initial?.rating ?? 4);
+  const [comment, setComment] = useState(initial?.comment ?? '');
+  const [foodQuality, setFoodQuality] = useState(initial?.foodQuality ?? 4);
+  const [service, setService] = useState(initial?.service ?? 4);
+  const [portion, setPortion] = useState(initial?.portion ?? 4);
+  const [price, setPrice] = useState(initial?.price ?? 4);
+  const [cleanliness, setCleanliness] = useState(initial?.cleanliness ?? 4);
+  // when the form is re-opened for a different review, start from that review's values
+  useEffect(() => {
+    if (!open) return;
+    setRating(initial?.rating ?? 4); setComment(initial?.comment ?? '');
+    setFoodQuality(initial?.foodQuality ?? 4); setService(initial?.service ?? 4); setPortion(initial?.portion ?? 4);
+    setPrice(initial?.price ?? 4); setCleanliness(initial?.cleanliness ?? 4);
+  }, [open, initial]);
 
   const field = (label: string, value: number, setValue: (n: number) => void) => (
     <div>
@@ -184,7 +213,16 @@ function ReviewFormModal({
   return (
     <Modal open={open} onClose={onClose} title="Write a Review">
       <div className="space-y-3">
-        {field('Overall Rating', rating, setRating)}
+        <div>
+          <label className="text-xs font-medium text-charcoal/60 block mb-1">Overall rating: {rating} / 5</label>
+          <div className="flex gap-1" role="radiogroup" aria-label="Overall rating">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} star${n > 1 ? 's' : ''}`} onClick={() => setRating(n)}>
+                <Star className={`w-7 h-7 ${n <= rating ? 'fill-gold-500 text-gold-500' : 'text-charcoal/20'}`} />
+              </button>
+            ))}
+          </div>
+        </div>
         <div>
           <label className="text-xs font-medium text-charcoal/60 block mb-1">Comment</label>
           <textarea
@@ -207,7 +245,7 @@ function ReviewFormModal({
           onClick={() => onSubmit({ rating, comment, foodQuality, service, portion, price, cleanliness })}
           className="w-full bg-emerald-700 disabled:opacity-40 text-white font-medium py-2.5 rounded-lg hover:bg-emerald-800 transition-colors"
         >
-          Submit Review
+          {initial ? 'Update Review' : 'Submit Review'}
         </button>
       </div>
     </Modal>

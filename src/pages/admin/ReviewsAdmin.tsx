@@ -7,6 +7,7 @@ const SENTIMENT_TONE: Record<string, 'emerald' | 'gold' | 'red' | 'charcoal'> = 
   Positive: 'emerald', Negative: 'red', Mixed: 'gold', Neutral: 'charcoal',
 };
 
+/** ADMIN > REVIEWS - moderation: hide, approve or delete any review (the restaurant rating is recalculated). */
 export default function ReviewsAdmin() {
   const { reviews, restaurants, updateReviewStatus, deleteReview } = useApp();
   const restaurantName = (id: string) => restaurants.find((r) => r.id === id)?.name || 'Unknown';

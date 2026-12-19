@@ -2,6 +2,7 @@ import { useRef, ChangeEvent } from 'react';
 import { RotateCcw, Download, Upload } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
+/** ADMIN > DATA MANAGEMENT - reset, export and import the local demo copy of the data. */
 export default function DataManagement() {
   const { resetDemoData, exportData, importData, showToast, refreshCatalog, isAdmin } = useApp();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -57,7 +58,7 @@ export default function DataManagement() {
       </div>
 
       <p className="text-xs text-charcoal/40 mt-6">
-        This prototype uses demonstration restaurant and menu data. A production version would populate the
+        The restaurant and menu data is a sample collected for this project. A production version would populate the
         platform through permitted data sources, restaurant submissions, licensed APIs/datasets, and administrator
         verification.
       </p>

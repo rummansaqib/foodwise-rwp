@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
@@ -24,9 +24,20 @@ import ReviewsAdmin from './pages/admin/ReviewsAdmin';
 import RecommendationAnalytics from './pages/admin/RecommendationAnalytics';
 import DataManagement from './pages/admin/DataManagement';
 import Settings from './pages/admin/Settings';
+import AdminLogin from './pages/admin/AdminLogin';
 
+/**
+ * Chooses what to show:  Admin panel (administrator account) / admin login page / normal pages
+ * (guests and signed-in users). Access is enforced again on the server for every admin API call.
+ */
 function Shell() {
   const { role } = useApp();
+  const location = useLocation();
+
+  // The administrator login page has its own full-screen layout.
+  if (role !== 'admin' && location.pathname === '/admin-login') {
+    return (<><AdminLogin /><ToastContainer /></>);
+  }
 
   if (role === 'admin') {
     return (
@@ -64,7 +75,7 @@ function Shell() {
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/account" element={<Account />} />
           <Route path="/about" element={<About />} />
-          <Route path="/admin" element={<Navigate to="/" replace />} />
+          <Route path="/admin" element={<Navigate to="/admin-login" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

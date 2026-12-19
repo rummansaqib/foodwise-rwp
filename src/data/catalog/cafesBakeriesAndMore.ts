@@ -1,4 +1,4 @@
-import { RestDef } from './types';
+import { RestDef } from './restaurantDefinition';
 
 // Bakeries, cafes, desserts and more restaurants
 export const PART3: RestDef[] = [

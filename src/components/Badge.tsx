@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 
+/** Small coloured label (e.g. cuisine name, Open/Closed). */
 export default function Badge({
   children, tone = 'emerald',
 }: { children: ReactNode; tone?: 'emerald' | 'gold' | 'charcoal' | 'red' }) {

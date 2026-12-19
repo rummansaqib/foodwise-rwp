@@ -5,6 +5,7 @@ import RatingStars from './RatingStars';
 import Badge from './Badge';
 import { useApp } from '../context/AppContext';
 
+/** Card of one restaurant in the Restaurants list. */
 export default function RestaurantCard({ restaurant }: { restaurant: Restaurant }) {
   const { isFavorite, toggleFavorite } = useApp();
   const fav = isFavorite({ restaurantId: restaurant.id });

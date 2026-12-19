@@ -5,7 +5,7 @@ import { getToken } from './storageService';
  * reachable -- e.g. running `npm run dev` standalone, or a static
  * GitHub Pages deploy with no server -- callers should catch the error
  * from checkBackend()/request() and fall back to the local mock data +
- * storageService, so the app keeps working exactly as the prototype
+ * storageService, so the app keeps working exactly as the offline version
  * requirements demand ("everything must work immediately, no backend
  * required"). When a backend *is* configured and reachable, the app uses
  * real accounts and a real database instead.
@@ -89,9 +89,11 @@ export const api = {
     request<any>('/favorites/toggle', { method: 'POST', body: JSON.stringify(payload) }),
 
   // ---------- Reviews ----------
-  /** Only the signed-in user's own reviews (reviews are private). */
+  /** The signed-in user's own reviews. */
   myReviews: () => request<any[]>('/reviews/mine'),
+  /** Public: approved reviews of one restaurant (guests too). */
   getReviews: (restaurantId: number | string) => request<any[]>(`/reviews/restaurant/${restaurantId}`),
+  deleteOwnReview: (id: number | string) => request<any>(`/reviews/${id}`, { method: 'DELETE' }),
   createReview: (payload: Record<string, unknown>) =>
     request<any>('/reviews', { method: 'POST', body: JSON.stringify(payload) }),
 

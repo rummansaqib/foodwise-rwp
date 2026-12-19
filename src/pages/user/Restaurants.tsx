@@ -7,6 +7,7 @@ import EmptyState from '../../components/EmptyState';
 
 type SortKey = 'recommended' | 'rating' | 'nearest' | 'price' | 'newest';
 
+/** RESTAURANTS page - browse and search all restaurants. */
 export default function Restaurants() {
   const { restaurants, menuItems } = useApp();
   const [params] = useSearchParams();
@@ -40,7 +41,7 @@ export default function Restaurants() {
   return (
     <div className="max-w-6xl mx-auto px-4 md:px-6 py-10 pb-16">
       <h1 className="font-display text-2xl md:text-3xl font-bold text-charcoal mb-1">Restaurants</h1>
-      <p className="text-charcoal/60 text-sm mb-6">Demo Dataset — a sample of Rawalpindi restaurants for this prototype, not a complete listing.</p>
+      <p className="text-charcoal/60 text-sm mb-6">Dataset — a sample of Rawalpindi restaurants collected for this project, not a complete listing.</p>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="flex items-center bg-white border border-charcoal/10 rounded-full px-4 py-2.5 flex-1">

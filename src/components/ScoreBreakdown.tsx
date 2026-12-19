@@ -2,6 +2,7 @@ import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { Recommendation } from '../types';
 import Modal from './Modal';
 
+/** Bar view of the eight scores (preference, diet, budget ...) that make up a recommendation's total. */
 export default function ScoreBreakdown({ rec, onClose }: { rec: Recommendation | null; onClose: () => void }) {
   if (!rec) return null;
   const rows: [string, number, number][] = [

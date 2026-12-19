@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { adminUsers } from '../../data/users';
+import { adminUsers } from '../../data/demoUsers';
 import { api } from '../../services/apiClient';
 import { useApp } from '../../context/AppContext';
 import Badge from '../../components/Badge';
 
 interface Row { id: string | number; name: string; email?: string; isAdmin?: boolean; goal: string; favoriteCuisine: string; mealsThisWeek: number; lastActive: string }
 
+/** ADMIN > USERS - registered accounts with their activity. */
 export default function UsersAdmin() {
   const { isAdmin } = useApp();
   const [rows, setRows] = useState<Row[]>(adminUsers as Row[]);
@@ -25,7 +26,7 @@ export default function UsersAdmin() {
     <div className="p-6 md:p-8 max-w-5xl mx-auto pb-20 md:pb-8">
       <h1 className="font-display text-2xl font-bold text-charcoal mb-1">Users</h1>
       <p className="text-charcoal/50 text-sm mb-6">
-        {isAdmin ? 'Registered accounts from the database.' : 'Demo users for the prototype — log in as the admin account to see real registered users.'}
+        {isAdmin ? 'Registered accounts from the database.' : 'Sample users (offline). Log in as administrator to see real registered users.'}
       </p>
       {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
       <div className="bg-white rounded-xl border border-charcoal/5 shadow-soft overflow-x-auto">

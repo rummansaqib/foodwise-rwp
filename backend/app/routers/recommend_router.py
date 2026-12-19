@@ -1,11 +1,12 @@
 from collections import defaultdict
+from typing import Optional
 from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import get_current_user
+from app.core.security import get_optional_user
 from app.models.db_models import User, Restaurant, MenuItem, HistoryItem, RecommendationLog
 from app.schemas.schemas import FindFoodRequest, RecommendationOut
 from app.ai.recommendation_engine import generate_recommendations, diagnose_no_match
@@ -14,8 +15,16 @@ from app.ai.diet_engine import check_diet_compatibility
 router = APIRouter(prefix="/recommend", tags=["recommendation"])
 
 
-def _effective_user(user: User, payload: FindFoodRequest):
-    """Profile + optional per-request overrides (filters on the Find Food page)."""
+# A guest has no saved profile, so the engine uses neutral defaults (plus whatever the form selects).
+GUEST_PROFILE = SimpleNamespace(
+    restrictions=[], favorite_cuisines=[], meal_type_preferences=[],
+    dietary_preference="No Preference", spice_preference="No Preference", goal="General Healthy Eating",
+)
+
+
+def _effective_user(user, payload: FindFoodRequest):
+    """Profile + optional per-request overrides (filters on the Find Food page). `user` is None for a guest."""
+    user = user or GUEST_PROFILE
     def pick(override, stored):
         return override if override and override != "No Preference" else stored
 
@@ -35,13 +44,18 @@ def _effective_user(user: User, payload: FindFoodRequest):
 
 
 @router.post("/find-food", response_model=list[RecommendationOut])
-def find_food(payload: FindFoodRequest, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def find_food(payload: FindFoodRequest, current_user: Optional[User] = Depends(get_optional_user), db: Session = Depends(get_db)):
     restaurants = db.query(Restaurant).filter(Restaurant.is_open == True).all()  # noqa: E712
     menu_by_restaurant = defaultdict(list)
     for item in db.query(MenuItem).all():
         menu_by_restaurant[item.restaurant_id].append(item)
 
-    history_rows = db.query(HistoryItem).filter(HistoryItem.user_id == current_user.id).order_by(HistoryItem.created_at.desc()).limit(30).all()
+    # Guests have no history; signed-in users get personalised history / variety scores.
+    history_rows = (
+        db.query(HistoryItem).filter(HistoryItem.user_id == current_user.id).order_by(HistoryItem.created_at.desc()).limit(30).all()
+        if current_user else []
+    )
+    uid = current_user.id if current_user else None
 
     filters = {
         "area": payload.area if payload.area and payload.area != "Rawalpindi" else None,
@@ -67,7 +81,7 @@ def find_food(payload: FindFoodRequest, current_user: User = Depends(get_current
 
     if not recs:
         # Precise reason (which filter emptied the list) for the user, as a 404 with a readable message.
-        db.add(RecommendationLog(user_id=current_user.id, budget=payload.budget, persons=payload.persons,
+        db.add(RecommendationLog(user_id=uid, budget=payload.budget, persons=payload.persons,
                                  result_count=0, top_score=0, within_budget=True, diet_compatible=False))
         db.commit()
         raise HTTPException(status_code=404, detail=diagnose_no_match(
@@ -106,7 +120,7 @@ def find_food(payload: FindFoodRequest, current_user: User = Depends(get_current
         })
 
     db.add(RecommendationLog(
-        user_id=current_user.id, budget=payload.budget, persons=payload.persons,
+        user_id=uid, budget=payload.budget, persons=payload.persons,
         result_count=len(output),
         top_score=output[0]["score"]["total"] if output else 0,
         within_budget=all(o["meal"] is None or o["meal"]["total"] <= payload.budget for o in output),

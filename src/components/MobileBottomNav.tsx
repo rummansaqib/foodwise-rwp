@@ -9,6 +9,7 @@ const ITEMS = [
   { to: '/account', label: 'Profile', icon: User },
 ];
 
+/** Bottom tab bar shown on phones. */
 export default function MobileBottomNav() {
   return (
     <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-charcoal/10 flex justify-around py-2">

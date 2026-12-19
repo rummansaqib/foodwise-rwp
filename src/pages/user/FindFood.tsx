@@ -18,6 +18,7 @@ const LOADING_STEPS = [
   'Finding your best matches...',
 ];
 
+/** FIND FOOD - the main screen: budget + persons (+ optional filters) -> ranked restaurants, each with a complete meal for the group, a score breakdown and reasons. Signed-in users are served by the backend engine (POST /recommend/find-food); guests use the same engine in the browser. */
 export default function FindFood() {
   const { profile, restaurants, menuItems, history, addHistoryItem, showToast, isConnected } = useApp();
   const [budget, setBudget] = useState(2500);

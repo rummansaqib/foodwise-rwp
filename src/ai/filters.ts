@@ -4,8 +4,8 @@ import {
 import { roleOf } from './budgetOptimizer';
 
 /**
- * Hard filters used by Find Food. Everything here is mirrored one-to-one in
- * backend/app/ai/filters.py so the offline mode and the server give the same answers.
+ * HARD FILTERS used by Find Food. A restaurant or dish that fails a hard filter is
+ * removed completely (soft preferences are handled later by the scoring weights).
  *
  *  - Diet types are multi-valued on a dish (a dish can be Vegetarian AND High Protein).
  *  - Spice levels are multi-valued on a dish (a karahi can be cooked Medium OR Spicy).

@@ -1,3 +1,5 @@
+// DEMO USERS: the default (guest) profile used before login, plus sample user rows shown by the admin
+// Users page only when the server is not reachable. With the server running, real users come from the database.
 import { AdminUserRow, CuisineType, Goal, UserProfile } from '../types';
 
 // Default demo profile used by the "Switch to User" experience.

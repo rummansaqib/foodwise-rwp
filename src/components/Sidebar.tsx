@@ -16,7 +16,7 @@ const ITEMS = [
 ];
 
 export default function Sidebar() {
-  const { setRole } = useApp();
+  const { setRole, logout, authUser } = useApp();
   return (
     <div className="w-60 shrink-0 bg-charcoal text-cream/90 min-h-screen hidden md:flex md:flex-col">
       <div className="p-5 flex items-center gap-2 border-b border-white/10">
@@ -35,8 +35,12 @@ export default function Sidebar() {
           </NavLink>
         ))}
       </nav>
-      <button onClick={() => setRole('user')} className="flex items-center gap-2 px-5 py-4 text-sm text-cream/60 hover:text-white border-t border-white/10">
-        <LogOut className="w-4 h-4" /> Switch to User
+      <p className="px-5 pb-2 text-xs text-cream/40 truncate">Signed in as {authUser?.email}</p>
+      <button onClick={() => setRole('user')} className="flex items-center gap-2 px-5 py-3 text-sm text-cream/60 hover:text-white border-t border-white/10">
+        <LogOut className="w-4 h-4" /> View user pages
+      </button>
+      <button onClick={logout} className="flex items-center gap-2 px-5 py-3 text-sm text-cream/60 hover:text-white border-t border-white/10">
+        <LogOut className="w-4 h-4" /> Log out
       </button>
     </div>
   );

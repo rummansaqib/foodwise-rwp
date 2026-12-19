@@ -10,7 +10,7 @@ report / database diagram, or if you want to inspect the schema without
 running Python).
 """
 from sqlalchemy import (
-    Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text, JSON
+    Column, Integer, String, Float, Boolean, ForeignKey, DateTime, Text, JSON, UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -53,8 +53,9 @@ class Restaurant(Base):
     area = Column(String(80), index=True)
     latitude = Column(Float, default=0.0)
     longitude = Column(Float, default=0.0)
-    rating = Column(Float, default=4.0)
-    review_count = Column(Integer, default=0)
+    rating = Column(Float, default=4.0)          # shown rating = weighted blend of base_rating and approved user reviews
+    base_rating = Column(Float, default=4.0)     # the starting (seed) rating, used as a prior so one review cannot swing it
+    review_count = Column(Integer, default=0)    # number of approved user reviews
     price_level = Column(Integer, default=2)  # 1-4
     cuisines = Column(JSON, default=list)      # e.g. ["Pakistani","BBQ"]
     meal_types = Column(JSON, default=list)    # e.g. ["Traditional","Fast Food"]
@@ -99,7 +100,9 @@ class MenuItem(Base):
 
 
 class Review(Base):
+    """One review per (user, restaurant). Public when status == 'approved'; admin may hide it."""
     __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("user_id", "restaurant_id", name="uq_review_user_restaurant"),)
 
     id = Column(Integer, primary_key=True, index=True)
     restaurant_id = Column(Integer, ForeignKey("restaurants.id"), index=True)
@@ -154,7 +157,7 @@ class RecommendationLog(Base):
     __tablename__ = "recommendation_logs"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=True)  # NULL = guest search
     budget = Column(Float, default=0)
     persons = Column(Integer, default=1)
     result_count = Column(Integer, default=0)

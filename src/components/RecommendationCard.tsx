@@ -6,6 +6,7 @@ import ScoreRing from './ScoreRing';
 import Badge from './Badge';
 import { useApp } from '../context/AppContext';
 
+/** One recommended restaurant in the Find Food results: the planned meal, total price, score ring and reasons. */
 export default function RecommendationCard({
   rec, onDetails, onChoose,
 }: { rec: Recommendation; onDetails: (rec: Recommendation) => void; onChoose?: (rec: Recommendation) => void }) {

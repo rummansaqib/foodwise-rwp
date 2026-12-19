@@ -7,6 +7,7 @@ const SENTIMENT_TONE: Record<string, 'emerald' | 'gold' | 'red' | 'charcoal'> = 
   Positive: 'emerald', Negative: 'red', Mixed: 'gold', Neutral: 'charcoal',
 };
 
+/** One public review: author, stars, comment and the AI sentiment badges. */
 export default function ReviewCard({ review }: { review: Review }) {
   const sentiment = analyzeSentiment(review.comment);
   return (

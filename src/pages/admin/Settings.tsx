@@ -2,6 +2,7 @@ import { BASE_URL } from '../../services/apiClient';
 import { useApp } from '../../context/AppContext';
 import { ShieldCheck, ShieldAlert } from 'lucide-react';
 
+/** ADMIN SETTINGS - shows the connection status and who is signed in. */
 export default function Settings() {
   const { backendAvailable, isAdmin, authUser } = useApp();
   return (
@@ -13,15 +14,15 @@ export default function Settings() {
           <p className="text-sm font-medium text-charcoal">Backend Connection</p>
           <div className={`mt-2 flex items-center gap-2 text-sm rounded-lg p-3 ${backendAvailable ? 'bg-emerald-50 text-emerald-700' : 'bg-charcoal/5 text-charcoal/60'}`}>
             {backendAvailable ? <ShieldCheck className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
-            {backendAvailable ? `Connected to ${BASE_URL}` : `Not connected (expected at ${BASE_URL}) — running in local demo mode.`}
+            {backendAvailable ? `Connected to ${BASE_URL}` : `Not connected (expected at ${BASE_URL}) — running in guest/offline mode.`}
           </div>
         </div>
         <div>
-          <p className="text-sm font-medium text-charcoal">Prototype Mode</p>
+          <p className="text-sm font-medium text-charcoal">Administrator session</p>
           <p className="text-sm text-charcoal/60 mt-1">
             {isAdmin
               ? `Signed in as administrator ${authUser?.email}. All admin changes are saved to the database.`
-              : 'Demo admin: changes affect only this browser (local demo data). Log in with the admin account on the Account page to manage the real database.'}
+              : 'Not signed in as administrator. Log in at /admin-login to manage the real database.'}
           </p>
         </div>
       </div>

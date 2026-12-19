@@ -6,18 +6,24 @@ import { cheapestCoverCost, optimizeMeal, roleOf } from './budgetOptimizer';
 import {
   buildConstraints, Constraint, itemSpiceLevels, matchesDish, passesAll, queryTokens, restaurantPasses,
 } from './filters';
+import { tasteSimilarity } from './tasteModel';
 
 /**
- * FoodWise Recommendation Engine (frontend / offline-capable copy).
+ * FoodWise Recommendation Engine.
  *
- * Architecture note: this weighted-scoring module is intentionally
- * transparent so it can be demonstrated and evaluated in an FYP defense.
- * It mirrors backend/app/ai/recommendation_engine.py exactly (same
- * weights, same formulas) so results are consistent whether the app is
- * running standalone (GitHub Pages, no backend) or connected to the real
- * FastAPI + SQLite backend. It is structured so the scoring step could
- * later be replaced or augmented with a trained ranking model without
- * changing any of the UI code that calls generateRecommendations().
+ * This is the "brain" of the app. For one request (budget + number of persons +
+ * optional filters) it does, for every open restaurant:
+ *   1. apply the hard filters (area, cuisine, diet types, spice, allergens ...),
+ *   2. build one complete meal for the whole group with the budget optimizer
+ *      (budgetOptimizer.ts - dynamic programming), dropping the restaurant if the
+ *      group cannot be fed within the budget,
+ *   3. give the restaurant eight scores (weights below) and add them up,
+ *   4. write plain-language reasons for every score.
+ * Finally the restaurants are sorted by total score.
+ *
+ * The module is intentionally transparent (rules + weights, no black box) so
+ * every number can be explained in a viva. Only the Preference score is nudged
+ * slightly by the TF-IDF taste model (tasteModel.ts).
  *
  * Weights (out of 100): Preference 20, Diet 20, Budget 15, Health 15,
  * History 10, Rating 10, Distance 5, Variety 5.
@@ -229,6 +235,8 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
   const { budget, persons } = params;
   const results: Recommendation[] = [];
   const cons = buildConstraints(profile, params);
+  // TF-IDF taste model: how similar is each dish to what the user ate before? (0.5 = no history)
+  const similarity = tasteSimilarity(menuItems, history.slice(0, 30));
 
   let candidateRestaurants = restaurants.filter((r) => r.isOpen);
   for (const f of listFilters(params)) candidateRestaurants = candidateRestaurants.filter(f.test);
@@ -250,10 +258,12 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
     const bestFood = [...(mealMains.length ? mealMains : items)].sort((a, b) => {
       const penalty = { incompatible: 2, warning: 1, compatible: 0 } as const;
       return penalty[checkDietCompatibility(a, profile.diet).status] - penalty[checkDietCompatibility(b, profile.diet).status]
-        || b.protein - a.protein || b.price - a.price;
+        || (similarity.get(b.id) ?? 0.5) - (similarity.get(a.id) ?? 0.5) || b.protein - a.protein || b.price - a.price;
     })[0];
 
-    const preference = calculatePreferenceScore(restaurant, profile);
+    // Preference = cuisine / meal-type match, nudged by the taste model (bounded, so rules stay dominant)
+    const taste = similarity.get(bestFood.id) ?? 0.5;
+    const preference = Math.min(20, calculatePreferenceScore(restaurant, profile) + (taste - 0.5) * 4);
     const { score: dietScore } = calculateFoodScore(bestFood, profile);
     const budgetScore = calculateBudgetScore(meal.total, budget, restaurant.priceLevel, persons);
     const health = calculateHealthScore(bestFood, profile);
@@ -265,7 +275,7 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
     const total = preference + dietScore + budgetScore + health + historyScore + rating + distance + variety;
 
     const score: ScoreBreakdown = {
-      preference, diet: dietScore, budget: budgetScore, health, history: historyScore,
+      preference: Math.round(preference * 10) / 10, diet: dietScore, budget: budgetScore, health, history: historyScore,
       rating, distance, variety, total: Math.round(total),
     };
 

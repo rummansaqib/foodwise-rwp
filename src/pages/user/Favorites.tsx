@@ -3,6 +3,7 @@ import { useApp } from '../../context/AppContext';
 import RestaurantCard from '../../components/RestaurantCard';
 import EmptyState from '../../components/EmptyState';
 
+/** FAVORITES page - restaurants and dishes saved with the heart button. */
 export default function Favorites() {
   const { favorites, restaurants } = useApp();
   const favoriteRestaurants = restaurants.filter((r) => favorites.some((f) => f.restaurantId === r.id));

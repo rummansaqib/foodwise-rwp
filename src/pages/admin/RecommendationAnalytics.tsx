@@ -10,6 +10,7 @@ const FACTOR_DATA = [
   { name: 'History', v: 10 }, { name: 'Rating', v: 10 }, { name: 'Distance', v: 5 }, { name: 'Variety', v: 5 },
 ];
 
+/** ADMIN > ANALYTICS - recommendation quality numbers measured from logged Find Food searches. */
 export default function RecommendationAnalytics() {
   const { isAdmin } = useApp();
   const [a, setA] = useState<any>(null);

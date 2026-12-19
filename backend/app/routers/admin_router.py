@@ -11,6 +11,7 @@ from app.core.database import get_db
 from app.core.security import require_admin
 from app.models.db_models import Restaurant, MenuItem, User, Review, HistoryItem, RecommendationLog, Favorite
 from app.schemas.schemas import RestaurantOut, MenuItemOut, ReviewOut
+from app.core.ratings import recompute_rating
 from app.routers.reviews_router import _to_out
 
 router = APIRouter(prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin)])
@@ -92,6 +93,8 @@ def set_review_status(review_id: int, payload: ReviewStatus, db: Session = Depen
     if not r:
         raise HTTPException(status_code=404, detail="Review not found.")
     r.status = payload.status
+    db.flush()
+    recompute_rating(db, r.restaurant)
     db.commit()
     db.refresh(r)
     return _to_out(r)
@@ -102,7 +105,10 @@ def delete_review(review_id: int, db: Session = Depends(get_db)):
     r = db.query(Review).filter(Review.id == review_id).first()
     if not r:
         raise HTTPException(status_code=404, detail="Review not found.")
+    restaurant = r.restaurant
     db.delete(r)
+    db.flush()
+    recompute_rating(db, restaurant)
     db.commit()
     return {"deleted": True}
 
