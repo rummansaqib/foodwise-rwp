@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronDown, MapPin, UtensilsCrossed } from 'lucide-react';
+import type { MealPrefill } from '../pages/user/RestaurantDetails';
+import { AlertTriangle, CheckCircle2, ChevronDown, MapPin, Pencil, UtensilsCrossed } from 'lucide-react';
 import { Recommendation, ScoreBreakdown as Scores } from '../types';
 import { useApp } from '../context/AppContext';
 import { mapsUrl } from '../utils/geo';
@@ -150,6 +151,19 @@ export default function ScoreBreakdown({
           <a href={mapsUrl(r)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg py-2 hover:bg-emerald-50">
             <MapPin className="w-3.5 h-3.5" /> Open location
           </a>
+        )}
+        {rec.meal && (
+          <Link
+            to={`/restaurants/${r.id}`}
+            state={{
+              meal: rec.meal.items.map((l) => ({ foodId: l.food.id, quantity: l.quantity })),
+              persons: Math.max(1, Math.round(rec.meal.total / Math.max(1, rec.meal.perPerson))),
+            } satisfies MealPrefill}
+            onClick={close}
+            className="col-span-2 flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg py-2 hover:bg-emerald-50"
+          >
+            <Pencil className="w-3.5 h-3.5" /> Edit this meal (add or remove dishes)
+          </Link>
         )}
         {onChoose && (
           <button onClick={() => { onChoose(rec); close(); }} className="col-span-2 text-sm font-medium text-white bg-emerald-700 rounded-lg py-2.5 hover:bg-emerald-800">

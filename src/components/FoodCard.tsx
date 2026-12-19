@@ -1,4 +1,4 @@
-import { CheckCircle2, AlertTriangle, XCircle, Flame } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, XCircle, Flame, Minus, Plus } from 'lucide-react';
 import { itemSpiceLevels } from '../ai/filters';
 import { FoodItem, UserProfile } from '../types';
 import { checkDietCompatibility } from '../ai/dietEngine';
@@ -7,10 +7,13 @@ import Badge from './Badge';
 const STATUS_ICON = { compatible: CheckCircle2, warning: AlertTriangle, incompatible: XCircle };
 const STATUS_COLOR = { compatible: 'text-emerald-600', warning: 'text-gold-600', incompatible: 'text-red-500' };
 
-/** One dish of a menu: price, nutrition and a diet-compatibility badge for the user's profile. */
+/**
+ * One dish of a menu: price, nutrition and a diet-compatibility badge for the user's profile.
+ * With `onAdd` it can be added to the user's own meal; once added (`quantity` > 0) it shows - / + buttons.
+ */
 export default function FoodCard({
-  food, profile, onAdd,
-}: { food: FoodItem; profile?: UserProfile; onAdd?: (food: FoodItem) => void }) {
+  food, profile, onAdd, quantity = 0, onRemove,
+}: { food: FoodItem; profile?: UserProfile; onAdd?: (food: FoodItem) => void; quantity?: number; onRemove?: (food: FoodItem) => void }) {
   const compat = profile ? checkDietCompatibility(food, profile.diet) : null;
   const StatusIcon = compat ? STATUS_ICON[compat.status] : null;
 
@@ -42,14 +45,20 @@ export default function FoodCard({
             <span key={t} className="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 font-medium">{t}</span>
           ))}
         </div>
-        {onAdd && (
+        {onAdd && (quantity > 0 && onRemove ? (
+          <div className="mt-2 inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50" aria-label={`${quantity} in your meal`}>
+            <button onClick={() => onRemove(food)} className="p-1.5 text-emerald-800 hover:bg-emerald-100 rounded-l-lg" aria-label={`One less ${food.name}`}><Minus className="w-3.5 h-3.5" /></button>
+            <span className="text-xs font-semibold text-emerald-900 min-w-[4.5rem] text-center">{quantity} in meal</span>
+            <button onClick={() => onAdd(food)} className="p-1.5 text-emerald-800 hover:bg-emerald-100 rounded-r-lg" aria-label={`One more ${food.name}`}><Plus className="w-3.5 h-3.5" /></button>
+          </div>
+        ) : (
           <button
             onClick={() => onAdd(food)}
             className="mt-2 text-xs font-medium text-emerald-700 border border-emerald-200 rounded-lg px-3 py-1.5 hover:bg-emerald-50 transition-colors"
           >
             Add to Meal
           </button>
-        )}
+        ))}
       </div>
     </div>
   );

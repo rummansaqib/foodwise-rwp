@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { Heart, MapPin, Star, MessageSquare, Sparkles } from 'lucide-react';
+import { useParams, Link, useLocation } from 'react-router-dom';
+import { Heart, MapPin, Star, MessageSquare, Sparkles, ShoppingBag, ChevronUp } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import RatingStars from '../../components/RatingStars';
 import Badge from '../../components/Badge';
@@ -9,9 +9,13 @@ import Modal from '../../components/Modal';
 import ReviewCard from '../../components/ReviewCard';
 import EmptyState from '../../components/EmptyState';
 import { FoodItem, Review } from '../../types';
+
+/** Router state for opening a menu with a meal already filled in ("Edit this meal" on a suggestion). */
+export interface MealPrefill { meal: { foodId: string; quantity: number }[]; persons: number }
 import { mapsUrl, directionsUrl } from '../../utils/geo';
 import { branchesOf, branchHeadline } from '../../utils/branches';
 import BranchList from '../../components/BranchList';
+import MealBuilder, { MealPick, mealSummary } from '../../components/MealBuilder';
 
 /**
  * RESTAURANT DETAILS - photo, star rating, menu, and the PUBLIC reviews of this restaurant.
@@ -22,15 +26,36 @@ export default function RestaurantDetails() {
   const { id } = useParams();
   const {
     restaurants, menuItems, profile, authUser, isGuest, isConnected, backendAvailable, isFavorite, toggleFavorite,
-    loadRestaurantReviews, submitReview, deleteOwnReview, userLocation,
+    loadRestaurantReviews, submitReview, deleteOwnReview, userLocation, addHistoryItem, showToast,
   } = useApp();
+  const prefill = (useLocation().state as MealPrefill | null) ?? null;
   const [restaurantReviews, setRestaurantReviews] = useState<Review[]>([]);
   const refreshReviews = () => { if (id) loadRestaurantReviews(id).then(setRestaurantReviews); };
   useEffect(refreshReviews, [id, backendAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
   const myReview = authUser ? restaurantReviews.find((r) => r.userId === String(authUser.id)) : undefined;
   const [category, setCategory] = useState<string>('All');
   const [showReviewForm, setShowReviewForm] = useState(false);
-  const [meal, setMeal] = useState<FoodItem[]>([]);
+  // The user's own meal: food id -> quantity (filled in when coming from "Edit this meal")
+  const [qty, setQty] = useState<Record<string, number>>({});
+  const [persons, setPersons] = useState(2);
+  const [mealOpen, setMealOpen] = useState(false);
+  useEffect(() => {
+    if (prefill?.meal?.length) {
+      setQty(Object.fromEntries(prefill.meal.map((m) => [m.foodId, m.quantity])));
+      setPersons(prefill.persons || 2);
+      setMealOpen(true);
+    } else {
+      setQty({});
+    }
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const addOne = (f: FoodItem) => setQty((q) => ({ ...q, [f.id]: (q[f.id] || 0) + 1 }));
+  const removeOne = (f: FoodItem) => setQty((q) => {
+    const n = (q[f.id] || 0) - 1;
+    const next = { ...q };
+    if (n > 0) next[f.id] = n; else delete next[f.id];
+    return next;
+  });
+  const deleteItem = (f: FoodItem) => setQty((q) => { const next = { ...q }; delete next[f.id]; return next; });
 
   const restaurant = restaurants.find((r) => r.id === id);
   const menu = useMemo(() => menuItems.filter((m) => m.restaurantId === id), [menuItems, id]);
@@ -48,7 +73,24 @@ export default function RestaurantDetails() {
   const fav = isFavorite({ restaurantId: restaurant.id });
   const branches = branchesOf(restaurant, restaurants);
   const nearest = branches?.rawalpindi[0];
-  const mealTotal = meal.reduce((sum, f) => sum + f.price, 0);
+  const picks: MealPick[] = menu.filter((f) => qty[f.id]).map((food) => ({ food, quantity: qty[food.id] }));
+  const summary = mealSummary(picks, persons);
+  const chooseMyMeal = () => {
+    const lead = [...picks].sort((a, b) => b.food.price * b.quantity - a.food.price * a.quantity)[0];
+    addHistoryItem({
+      id: `h${Date.now()}`,
+      restaurantId: restaurant.id,
+      restaurantName: restaurant.name,
+      foodId: lead.food.id,
+      foodName: picks.length > 1 ? `${lead.food.name} + ${summary.items - lead.quantity} more` : lead.food.name,
+      cuisine: restaurant.cuisines[0],
+      date: new Date().toISOString(),
+      cost: summary.total,
+    });
+    showToast(`Your meal at ${restaurant.name} (Rs. ${summary.total.toLocaleString()}) was added to your history.`);
+    setQty({});
+    setMealOpen(false);
+  };
 
   const insight = restaurantReviews.length
     ? {
@@ -151,18 +193,35 @@ export default function RestaurantDetails() {
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           {filteredMenu.map((food) => (
-            <FoodCard key={food.id} food={food} profile={profile} onAdd={(f) => setMeal((m) => [...m, f])} />
+            <FoodCard key={food.id} food={food} profile={profile} quantity={qty[food.id] || 0} onAdd={addOne} onRemove={removeOne} />
           ))}
         </div>
         <p className="text-xs text-charcoal/40 mt-4">Nutrition values shown are demonstration data. Actual values should be verified with restaurants/nutrition sources.</p>
       </div>
 
-      {meal.length > 0 && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-charcoal text-white rounded-full px-5 py-3 shadow-lift flex items-center gap-4 z-30">
-          <span className="text-sm">{meal.length} item{meal.length > 1 ? 's' : ''} · Rs. {mealTotal.toLocaleString()}</span>
-          <button onClick={() => setMeal([])} className="text-xs text-cream/70 underline">Clear</button>
-        </div>
+      {picks.length > 0 && (
+        <button
+          onClick={() => setMealOpen(true)}
+          className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 bg-charcoal text-white rounded-full pl-4 pr-5 py-3 shadow-lift flex items-center gap-3 z-30 hover:bg-charcoal/90"
+        >
+          <ShoppingBag className="w-4 h-4" />
+          <span className="text-sm">{summary.items} item{summary.items > 1 ? 's' : ''} · Rs. {summary.total.toLocaleString()}</span>
+          <span className="text-sm font-semibold text-gold-400 flex items-center gap-0.5">View my meal <ChevronUp className="w-4 h-4" /></span>
+        </button>
       )}
+      <MealBuilder
+        open={mealOpen}
+        onClose={() => setMealOpen(false)}
+        restaurant={restaurant}
+        picks={picks}
+        persons={persons}
+        setPersons={setPersons}
+        onAdd={addOne}
+        onRemove={removeOne}
+        onDelete={deleteItem}
+        onClear={() => { setQty({}); setMealOpen(false); }}
+        onChoose={chooseMyMeal}
+      />
 
       <div className="mt-10">
         <h2 className="font-display text-lg font-semibold text-charcoal">Customer reviews ({restaurantReviews.length})</h2>
