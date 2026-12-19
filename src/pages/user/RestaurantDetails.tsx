@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { Heart, MapPin, Star, MessageSquare, Sparkles, ShoppingBag, ChevronUp } from 'lucide-react';
+import { Heart, MapPin, Star, MessageSquare, Sparkles, ShoppingBag, ChevronUp, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import RatingStars from '../../components/RatingStars';
 import Badge from '../../components/Badge';
@@ -54,6 +54,12 @@ export default function RestaurantDetails() {
   const [recOpen, setRecOpen] = useState(false);
   const [checkRec, setCheckRec] = useState<Recommendation | null>(null);
   const addOne = (f: FoodItem) => setQty((q) => ({ ...q, [f.id]: (q[f.id] || 0) + 1 }));
+  // From the menu: add and confirm, so the user sees the dish went into the bucket
+  const addFromMenu = (f: FoodItem) => {
+    const had = qty[f.id] || 0;
+    addOne(f);
+    showToast(had ? `${f.name}: ${had + 1} in your meal bucket` : `Added ${f.name} to your meal bucket`);
+  };
   const removeOne = (f: FoodItem) => setQty((q) => {
     const n = (q[f.id] || 0) - 1;
     const next = { ...q };
@@ -200,7 +206,46 @@ export default function RestaurantDetails() {
       )}
 
       <div className="mt-8">
-        <h2 className="font-display text-lg font-semibold text-charcoal mb-3">Menu</h2>
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h2 className="font-display text-lg font-semibold text-charcoal">Menu</h2>
+          <button onClick={() => setRecOpen(true)} className="text-xs font-medium text-emerald-700 border border-emerald-200 rounded-lg px-3 py-1.5 hover:bg-emerald-50 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" /> Get Recommendation from this menu
+          </button>
+        </div>
+
+        {/* THE MEAL BUCKET: what the user added from this menu (stays in view while scrolling the menu) */}
+        <div className="sticky top-16 z-20 mb-4">
+          {picks.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-emerald-300 bg-emerald-50/70 backdrop-blur px-4 py-3 text-sm text-emerald-900 flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              Your meal bucket is empty. Tap <span className="font-semibold">Add to Meal</span> on dishes to build your own meal.
+            </div>
+          ) : (
+            <div className="rounded-xl border border-emerald-300 bg-white/95 backdrop-blur shadow-lift px-4 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-charcoal flex items-center gap-1.5">
+                  <ShoppingBag className="w-4 h-4 text-emerald-700" /> Your meal bucket · {summary.items} item{summary.items > 1 ? 's' : ''}
+                </p>
+                <span className="text-sm font-bold text-emerald-800">Rs. {summary.total.toLocaleString()}</span>
+              </div>
+              <div className="flex gap-1.5 flex-wrap mt-2">
+                {picks.map(({ food, quantity }) => (
+                  <span key={food.id} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 pl-2.5 pr-1 py-0.5 text-xs text-emerald-900">
+                    <span className="font-semibold">{quantity}×</span> {food.name}
+                    <button onClick={() => removeOne(food)} aria-label={`One less ${food.name}`} className="p-0.5 rounded-full hover:bg-emerald-100"><X className="w-3 h-3" /></button>
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center justify-between gap-2 mt-2">
+                <span className="text-xs text-charcoal/60">For {persons} {persons === 1 ? 'person' : 'people'} · Rs. {summary.perPerson.toLocaleString()} each</span>
+                <div className="flex gap-2">
+                  <button onClick={() => setMealOpen(true)} className="text-xs font-medium text-emerald-700 border border-emerald-200 rounded-lg px-3 py-1.5 hover:bg-emerald-50">Open bucket</button>
+                  <button onClick={chooseMyMeal} className="text-xs font-medium text-white bg-emerald-700 rounded-lg px-3 py-1.5 hover:bg-emerald-800">Choose this meal</button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
         <div className="flex gap-2 mb-4 overflow-x-auto no-scrollbar pb-1">
           {categories.map((c) => (
             <button
@@ -214,7 +259,7 @@ export default function RestaurantDetails() {
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           {filteredMenu.map((food) => (
-            <FoodCard key={food.id} food={food} profile={profile} quantity={qty[food.id] || 0} onAdd={addOne} onRemove={removeOne} />
+            <FoodCard key={food.id} food={food} profile={profile} quantity={qty[food.id] || 0} onAdd={addFromMenu} onRemove={removeOne} />
           ))}
         </div>
         <p className="text-xs text-charcoal/40 mt-4">Nutrition values shown are demonstration data. Actual values should be verified with restaurants/nutrition sources.</p>
@@ -227,7 +272,7 @@ export default function RestaurantDetails() {
         >
           <ShoppingBag className="w-4 h-4" />
           <span className="text-sm">{summary.items} item{summary.items > 1 ? 's' : ''} · Rs. {summary.total.toLocaleString()}</span>
-          <span className="text-sm font-semibold text-gold-400 flex items-center gap-0.5">View my meal <ChevronUp className="w-4 h-4" /></span>
+          <span className="text-sm font-semibold text-gold-400 flex items-center gap-0.5">View bucket <ChevronUp className="w-4 h-4" /></span>
         </button>
       )}
       <RestaurantRecommender

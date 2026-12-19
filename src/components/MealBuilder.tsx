@@ -45,9 +45,9 @@ export default function MealBuilder({
   const short = s.feeds > 0 && s.feeds < persons;
 
   return (
-    <Modal open={open} onClose={onClose} title="My meal" subtitle={`${restaurant.name} · ${restaurant.area}`}>
+    <Modal open={open} onClose={onClose} title="Your meal bucket" subtitle={`${restaurant.name} · ${restaurant.area}`}>
       {picks.length === 0 ? (
-        <p className="text-sm text-charcoal/60">Your meal is empty. Tap <span className="font-medium">Add to Meal</span> on any dish of the menu.</p>
+        <p className="text-sm text-charcoal/60">Your bucket is empty. Tap <span className="font-medium">Add to Meal</span> on any dish of the menu.</p>
       ) : (
         <>
           <div className="flex items-center justify-between bg-cream rounded-lg px-3 py-2 mb-3">
