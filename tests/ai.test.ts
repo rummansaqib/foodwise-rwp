@@ -150,4 +150,31 @@ describe('nearest restaurants first', () => {
     const auto = findFood({ restaurants, menuItems, profile: defaultUserProfile, history: [], params: { budget: 3000, persons: 1, dishQuery: 'nihari' } }).results;
     if (all.length < 6) expect(auto.length).toBe(all.length);
   });
+  it('never loses results when fewer than 6 restaurants match anywhere', () => {
+    const kfc = restaurants.find((r) => r.name === 'KFC')!;
+    const one = findFood({ restaurants: [kfc], menuItems, profile: defaultUserProfile, history: [], params: { budget: 3000, persons: 2 } }).results;
+    expect(one.length).toBe(1);
+  });
+});
+
+describe('recommendations inside one restaurant', () => {
+  it('only uses that restaurant\'s menu and gives several different meals, best first', async () => {
+    const { recommendAtRestaurant } = await import('../src/ai/recommendationEngine');
+    const kfc = restaurants.find((r) => r.name === 'KFC')!;
+    const recs = recommendAtRestaurant({ restaurant: kfc, menuItems, profile: defaultUserProfile, history: [], budget: 3000, persons: 2 });
+    expect(recs.length).toBeGreaterThan(1);
+    expect(recs.every((r) => r.restaurant.id === kfc.id && r.meal!.items.every((l) => l.food.restaurantId === kfc.id))).toBe(true);
+    expect(recs.every((r) => r.meal!.total <= 3000)).toBe(true);
+    const keys = recs.map((r) => r.meal!.items.map((l) => `${l.food.id}x${l.quantity}`).sort().join());
+    expect(new Set(keys).size).toBe(keys.length);
+    const scores = recs.map((r) => r.score.total);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
+  });
+  it('a craving keeps only meals with that dish', async () => {
+    const { recommendAtRestaurant } = await import('../src/ai/recommendationEngine');
+    const kfc = restaurants.find((r) => r.name === 'KFC')!;
+    const recs = recommendAtRestaurant({ restaurant: kfc, menuItems, profile: defaultUserProfile, history: [], budget: 3000, persons: 2, dishQuery: 'zinger' });
+    expect(recs.length).toBeGreaterThan(0);
+    expect(recs.every((r) => r.meal!.items.some((l) => /zinger/i.test(l.food.name)))).toBe(true);
+  });
 });

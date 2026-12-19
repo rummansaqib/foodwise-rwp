@@ -8,7 +8,7 @@ import FoodCard from '../../components/FoodCard';
 import Modal from '../../components/Modal';
 import ReviewCard from '../../components/ReviewCard';
 import EmptyState from '../../components/EmptyState';
-import { FoodItem, Review } from '../../types';
+import { FoodItem, Recommendation, Review } from '../../types';
 
 /** Router state for opening a menu with a meal already filled in ("Edit this meal" on a suggestion). */
 export interface MealPrefill { meal: { foodId: string; quantity: number }[]; persons: number }
@@ -16,6 +16,8 @@ import { mapsUrl, directionsUrl } from '../../utils/geo';
 import { branchesOf, branchHeadline } from '../../utils/branches';
 import BranchList from '../../components/BranchList';
 import MealBuilder, { MealPick, mealSummary } from '../../components/MealBuilder';
+import RestaurantRecommender from '../../components/RestaurantRecommender';
+import ScoreBreakdown from '../../components/ScoreBreakdown';
 
 /**
  * RESTAURANT DETAILS - photo, star rating, menu, and the PUBLIC reviews of this restaurant.
@@ -28,7 +30,8 @@ export default function RestaurantDetails() {
     restaurants, menuItems, profile, authUser, isGuest, isConnected, backendAvailable, isFavorite, toggleFavorite,
     loadRestaurantReviews, submitReview, deleteOwnReview, userLocation, addHistoryItem, showToast,
   } = useApp();
-  const prefill = (useLocation().state as MealPrefill | null) ?? null;
+  const routeLocation = useLocation();
+  const prefill = (routeLocation.state as MealPrefill | null) ?? null;
   const [restaurantReviews, setRestaurantReviews] = useState<Review[]>([]);
   const refreshReviews = () => { if (id) loadRestaurantReviews(id).then(setRestaurantReviews); };
   useEffect(refreshReviews, [id, backendAvailable]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -47,7 +50,9 @@ export default function RestaurantDetails() {
     } else {
       setQty({});
     }
-  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, routeLocation.key]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [recOpen, setRecOpen] = useState(false);
+  const [checkRec, setCheckRec] = useState<Recommendation | null>(null);
   const addOne = (f: FoodItem) => setQty((q) => ({ ...q, [f.id]: (q[f.id] || 0) + 1 }));
   const removeOne = (f: FoodItem) => setQty((q) => {
     const n = (q[f.id] || 0) - 1;
@@ -75,6 +80,20 @@ export default function RestaurantDetails() {
   const nearest = branches?.rawalpindi[0];
   const picks: MealPick[] = menu.filter((f) => qty[f.id]).map((food) => ({ food, quantity: qty[food.id] }));
   const summary = mealSummary(picks, persons);
+  // "Edit this meal" from a recommendation of this restaurant: put it in My meal
+  const editRecommended = (rec: Recommendation, people: number) => {
+    setQty(Object.fromEntries((rec.meal?.items ?? []).map((l) => [l.food.id, l.quantity])));
+    setPersons(people);
+    setRecOpen(false);
+    setMealOpen(true);
+  };
+  const chooseRecommended = (rec: Recommendation) => {
+    addHistoryItem({
+      id: `h${Date.now()}`, restaurantId: restaurant.id, restaurantName: restaurant.name, foodId: rec.food.id,
+      foodName: rec.food.name, cuisine: restaurant.cuisines[0], date: new Date().toISOString(), cost: rec.meal?.total ?? rec.food.price,
+    });
+    showToast(`Added "${rec.food.name}" at ${restaurant.name} to your history.`);
+  };
   const chooseMyMeal = () => {
     const lead = [...picks].sort((a, b) => b.food.price * b.quantity - a.food.price * a.quantity)[0];
     addHistoryItem({
@@ -128,7 +147,9 @@ export default function RestaurantDetails() {
         <p className="text-sm text-charcoal/60 mt-3">{restaurant.description}</p>
 
         <div className="flex gap-2 mt-4 flex-wrap">
-          <Link to="/find-food" className="text-sm font-medium text-white bg-emerald-700 rounded-lg px-4 py-2 hover:bg-emerald-800 transition-colors">Get Recommendation</Link>
+          <button onClick={() => setRecOpen(true)} className="text-sm font-medium text-white bg-emerald-700 rounded-lg px-4 py-2 hover:bg-emerald-800 transition-colors flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5" /> Get Recommendation
+          </button>
           <a href={mapsUrl(restaurant)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 transition-colors flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5" /> Show on map
           </a>
@@ -209,6 +230,14 @@ export default function RestaurantDetails() {
           <span className="text-sm font-semibold text-gold-400 flex items-center gap-0.5">View my meal <ChevronUp className="w-4 h-4" /></span>
         </button>
       )}
+      <RestaurantRecommender
+        open={recOpen}
+        onClose={() => setRecOpen(false)}
+        restaurant={restaurant}
+        onCheck={(rec) => { setRecOpen(false); setCheckRec(rec); }}
+        onEdit={editRecommended}
+      />
+      <ScoreBreakdown rec={checkRec} onClose={() => setCheckRec(null)} onChoose={chooseRecommended} />
       <MealBuilder
         open={mealOpen}
         onClose={() => setMealOpen(false)}

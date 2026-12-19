@@ -379,9 +379,8 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
   }
 
   results.sort((a, b) => b.score.total - a.score.total);
-  const nearby = keepNearby(results, params);
-  results.length = 0;
-  results.push(...nearby);
+  const nearby = keepNearby([...results], params); // copy: keepNearby may return the same list
+  results.splice(0, results.length, ...nearby);
 
   // Tag a few results for the "Best Matches" sections (Sec. 46)
   if (results.length) {
@@ -526,4 +525,59 @@ export function diagnoseNoMatch({ restaurants, menuItems, profile, params }: Gen
     return `Budget too low: the cheapest meal for ${plural(persons, 'person')} among the ${plural(candidates.length, 'matching restaurant')} costs about ${rs(cheapest.c)} (${cheapest.r.name}), but your budget is ${rs(budget)}. ${advice}`;
   }
   return 'No meal could be planned with these settings. Try changing the budget or the number of persons.';
+}
+
+/**
+ * RECOMMENDATIONS INSIDE ONE RESTAURANT ("Get Recommendation" on a restaurant page).
+ * Same rules and scores as Find Food, but only this restaurant's menu: one meal is planned around each
+ * of its main dishes (or around the dish the user craves), duplicates are dropped and the best few
+ * meals are returned, best first.
+ */
+export function recommendAtRestaurant({
+  restaurant, menuItems, profile, history, budget, persons, dishQuery, limit = 5,
+}: {
+  restaurant: Restaurant; menuItems: FoodItem[]; profile: UserProfile; history: HistoryItem[];
+  budget: number; persons: number; dishQuery?: string; limit?: number;
+}): Recommendation[] {
+  const menu = menuItems.filter((m) => m.restaurantId === restaurant.id);
+  const wish = dishQuery?.trim();
+  const run = (q?: string) => generateRecommendations({
+    restaurants: [restaurant], menuItems: menu, profile, history,
+    params: { budget, persons, dishQuery: q, maxDistance: 'Any' },
+  })[0];
+
+  // Lead dishes: the mains that match the craving (all mains when there is none), popular ones first
+  const mains = menu
+    .filter((m) => roleOf(m.category) === 'main' && (!wish || matchesDish(m, wish)))
+    .sort((a, b) => Number(b.popular) - Number(a.popular) || a.price - b.price)
+    .slice(0, 15);
+
+  const candidates: Recommendation[] = [];
+  const plain = run(wish || undefined);            // the engine's own best meal
+  if (plain) candidates.push(plain);
+  for (const lead of mains) {
+    const rec = run(lead.name);
+    if (!rec) continue;
+    rec.explanation = rec.explanation.filter((e) => !e.startsWith('Has "'));
+    rec.explanation.unshift(wish ? `Has "${lead.name}" for your wish "${wish}"` : `Built around ${lead.name}`);
+    candidates.push(rec);
+  }
+
+  // Drop meals made of exactly the same dishes and quantities
+  const seen = new Set<string>();
+  const unique = candidates.filter((r) => {
+    const key = (r.meal?.items ?? []).map((l) => `${l.food.id}x${l.quantity}`).sort().join('|') || r.food.id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  unique.sort((a, b) => b.score.total - a.score.total);
+  const top = unique.slice(0, limit);
+  top.forEach((r) => { r.tags = []; });
+  if (top.length) {
+    top[0].tags.push('Best Match');
+    const cheapest = [...top].sort((a, b) => (a.meal?.total ?? Infinity) - (b.meal?.total ?? Infinity))[0];
+    if (cheapest !== top[0]) cheapest.tags.push('Best Budget');
+  }
+  return top;
 }
