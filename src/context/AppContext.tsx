@@ -26,6 +26,7 @@ interface AppContextValue {
   backendAvailable: boolean;          // is the FastAPI server reachable?
   authUser: AuthUser | null;          // null = guest
   isGuest: boolean;                   // not signed in
+  ready: boolean;                     // startup check (server + saved login) has finished
   isConnected: boolean;               // signed in AND the server is reachable
   isAdmin: boolean;                   // signed in with an administrator account
   reloadFromServer: () => Promise<void>;
@@ -83,11 +84,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [history, setHistory] = useState<HistoryItem[]>(storage.getHistory());
   const [reviews, setReviews] = useState<Review[]>([]); // admin moderation list
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [ready, setReady] = useState(!storage.getToken()); // no saved login = nothing to wait for
 
   useEffect(() => {
     checkBackend().then(async (available) => {
       setBackendAvailable(available);
-      if (!available) return;            // no server: stay a guest with the bundled demo data
+      if (!available) { setReady(true); return; }           // no server: stay a guest with the bundled demo data
       loadPublicCatalog();               // restaurants + current ratings are public (guests too)
       if (storage.getToken()) {          // a saved token = restore the signed-in session
         try {
@@ -99,6 +101,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           storage.clearToken();
         }
       }
+      setReady(true);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -392,7 +395,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<AppContextValue>(() => ({
     role, setRole,
-    backendAvailable, authUser, isGuest, isConnected, isAdmin, reloadFromServer, signup, login, logout,
+    backendAvailable, authUser, isGuest, ready, isConnected, isAdmin, reloadFromServer, signup, login, logout,
     profile, updateProfile,
     restaurants, menuItems, refreshCatalog, saveRestaurant, deleteRestaurantById, saveMenuItem, deleteMenuItemById,
     favorites, toggleFavorite: toggleFavoriteFn, isFavorite,
@@ -404,7 +407,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     exportData: storage.exportData,
     importData: storage.importData,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [role, backendAvailable, authUser, isConnected, isAdmin, profile, restaurants, menuItems, favorites, history, reviews, toasts]);
+  }), [role, backendAvailable, authUser, ready, isConnected, isAdmin, profile, restaurants, menuItems, favorites, history, reviews, toasts]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -31,8 +31,11 @@ import AdminLogin from './pages/admin/AdminLogin';
  * (guests and signed-in users). Access is enforced again on the server for every admin API call.
  */
 function Shell() {
-  const { role } = useApp();
+  const { role, ready } = useApp();
   const location = useLocation();
+
+  // Wait for the saved login to be checked, so a page reload stays on the same page.
+  if (!ready) return <div className="min-h-screen flex items-center justify-center text-charcoal/50 text-sm">Loading FoodWise...</div>;
 
   // The administrator login page has its own full-screen layout.
   if (role !== 'admin' && location.pathname === '/admin-login') {
