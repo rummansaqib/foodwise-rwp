@@ -385,7 +385,24 @@ def generate_recommendations(
         })
 
     results.sort(key=lambda x: x["score"]["total"], reverse=True)
-    return results
+    return keep_nearby(results, filters)
+
+
+# Search circles around the user, smallest first (km) -- same rule as the offline engine (keepNearby).
+NEARBY_RADII_KM = (3, 5, 8, 12, 20)
+NEARBY_MIN_RESULTS = 6
+
+
+def keep_nearby(ranked: List, filters: dict) -> List:
+    """Nearest first: with no area and no maximum distance chosen, keep the smallest circle around the user
+    (3, 5, 8, 12, 20 km) that still holds enough matches; inside it the score order stays. Never cuts to zero."""
+    if (filters or {}).get("area") or (filters or {}).get("max_distance"):
+        return ranked
+    for km in NEARBY_RADII_KM:
+        inside = [r for r in ranked if r["restaurant"].distance_km <= km]
+        if len(inside) >= NEARBY_MIN_RESULTS:
+            return inside
+    return ranked
 
 
 def _rs(n: float) -> str:

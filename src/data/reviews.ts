@@ -30,7 +30,8 @@ function generateReviews(): Review[] {
   const rand = seeded(21);
   const reviews: Review[] = [];
   let id = 1;
-  restaurants.forEach((r) => {
+  // Demo reviews only for the hand-written catalog: OpenStreetMap places are real businesses, so they start with none.
+  restaurants.filter((r) => r.source !== 'osm').forEach((r) => {
     const count = 2 + Math.floor(rand() * 2); // 2-3 per restaurant -> 50+ total across 22 restaurants
     for (let i = 0; i < count; i++) {
       const rating = Math.round((3 + rand() * 2) * 10) / 10;

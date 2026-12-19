@@ -22,4 +22,11 @@ export interface RestDef {
   r: number;
   d: string;
   i: string[];
+  /** Real position (OpenStreetMap). Without it the restaurant is placed near its area's centre. */
+  lat?: number;
+  lng?: number;
+  street?: string;
+  city?: string;
+  /** 'osm' = imported from OpenStreetMap (catalog/osmPlaces.ts) */
+  source?: 'osm';
 }

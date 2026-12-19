@@ -5,8 +5,9 @@ import RatingStars from '../../components/RatingStars';
 import Badge from '../../components/Badge';
 import Modal from '../../components/Modal';
 import { CuisineType, MealType, Restaurant, RwpArea } from '../../types';
+import { AREAS as AREA_CENTRES } from '../../data/restaurants';
 
-const AREAS: RwpArea[] = ['Saddar', 'Commercial Market', 'Bahria Town', 'PWD', 'Chaklala', 'Satellite Town', 'Raja Bazaar', 'Murree Road', 'Scheme 3', 'Bahria Phase 4', '6th Road', 'Westridge', 'Peshawar Road', 'Adiala Road', 'Blue Area', 'F-6', 'F-7', 'F-10', 'G-9'];
+const AREAS = Object.keys(AREA_CENTRES).sort() as RwpArea[];
 const MEAL_TYPES: MealType[] = ['Traditional', 'Chinese', 'Healthy', 'Fast Food', 'BBQ', 'Continental', 'Bakery'];
 
 const BLANK: Restaurant = {

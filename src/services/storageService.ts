@@ -13,7 +13,7 @@ import { defaultUserProfile } from '../data/demoUsers';
  * when a backend is reachable.
  */
 /** Bump when the bundled catalog (restaurants / menus) changes so browsers drop their stale cached copy. */
-export const CATALOG_VERSION = '2026-12-12-diet-spice-v2';
+export const CATALOG_VERSION = '2026-12-19-osm-import';
 
 const KEYS = {
   catalogVersion: 'foodwise_catalog_version',
@@ -43,7 +43,12 @@ function read<T>(key: string, fallback: T): T {
   }
 }
 function write<T>(key: string, value: T) {
-  localStorage.setItem(key, JSON.stringify(value));
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    // Quota full (the catalog has 550+ restaurants): keep working in memory instead of crashing
+    console.warn(`FoodWise: could not save "${key}" to local storage`, e);
+  }
 }
 
 // ---------- Profile ----------

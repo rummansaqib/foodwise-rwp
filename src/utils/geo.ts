@@ -29,15 +29,21 @@ export function withDistanceFrom(list: Restaurant[], loc: UserLocation): Restaur
   return list.map((r) => ({ ...r, distance: Math.round(haversineKm(loc.lat, loc.lng, r.latitude, r.longitude) * 10) / 10 }));
 }
 
+type MapTarget = Pick<Restaurant, 'name' | 'area' | 'latitude' | 'longitude'> & Partial<Pick<Restaurant, 'city' | 'source'>>;
+
+/** What Google Maps should look for: the exact spot for places with a real position (OpenStreetMap), else name + area. */
+function mapQuery(r: MapTarget): string {
+  if (r.source === 'osm') return `${r.latitude},${r.longitude}`;
+  return `${r.name}, ${r.area}, ${r.city || 'Rawalpindi'}`;
+}
+
 /** Google Maps page for a restaurant (search by name and area, so the real listing shows up). */
-export function mapsUrl(r: Pick<Restaurant, 'name' | 'area'>): string {
-  const q = encodeURIComponent(`${r.name}, ${r.area}, Rawalpindi`);
-  return `https://www.google.com/maps/search/?api=1&query=${q}`;
+export function mapsUrl(r: MapTarget): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(r))}`;
 }
 
 /** Google Maps directions from the user's chosen place to the restaurant. */
-export function directionsUrl(r: Pick<Restaurant, 'name' | 'area'>, from?: UserLocation): string {
-  const dest = encodeURIComponent(`${r.name}, ${r.area}, Rawalpindi`);
+export function directionsUrl(r: MapTarget, from?: UserLocation): string {
   const origin = from ? `&origin=${from.lat},${from.lng}` : '';
-  return `https://www.google.com/maps/dir/?api=1&destination=${dest}${origin}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mapQuery(r))}${origin}`;
 }

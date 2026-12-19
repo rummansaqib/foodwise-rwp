@@ -11,3 +11,4 @@ backend/.env
 vite.config.js
 vite.config.d.ts
 android
+scripts/osm/places.json

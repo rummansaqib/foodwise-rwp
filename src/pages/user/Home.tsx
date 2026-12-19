@@ -5,6 +5,7 @@ import { useApp } from '../../context/AppContext';
 import { generateRecommendations } from '../../ai/recommendationEngine';
 import RecommendationCard from '../../components/RecommendationCard';
 import ScoreBreakdown from '../../components/ScoreBreakdown';
+import { onePerFranchise } from '../../utils/branches';
 import { Recommendation } from '../../types';
 
 /** HOME page - introduction and shortcuts to Find Food. */
@@ -12,10 +13,10 @@ export default function Home() {
   const { profile, restaurants, menuItems, history } = useApp();
   const [modalRec, setModalRec] = useState<Recommendation | null>(null);
 
-  const quickPicks = useMemo(() => generateRecommendations({
+  const quickPicks = useMemo(() => onePerFranchise(generateRecommendations({
     restaurants, menuItems, profile, history,
     params: { budget: 2000, persons: 2 },
-  }).slice(0, 3), [restaurants, menuItems, profile, history]);
+  })).slice(0, 3), [restaurants, menuItems, profile, history]);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';

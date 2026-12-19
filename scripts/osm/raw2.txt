@@ -1,0 +1,255 @@
+Pizzilla Pizza|r||Service Road West G-11|33.66043|72.99330
+Sooper Grill Restaurant|r||Service Road West G-11|33.65947|72.99422
+Madni Shawarma & Burger|f||Aslam Market Mehrabadi G-12|33.66808|72.98427
+Zaiqa Restaurant|r||Service Road West G-11|33.66499|72.98994
+Subhanallah Hotel|c||Service Road West G-11|33.66290|72.99151
+Awami Hotel & Restaurant|r||Service Road West G-11|33.66299|72.99145
+Makkah Al-Shahbaz Restaurant|r||Service Road West G-11|33.66816|72.98756
+Al-Madina Restaurant|r||Service Road West F-11|33.67341|72.98353
+Markaz Dhaba|r||Shabir Sharif Road|33.66784|72.99514
+Khyber Shinwari Restaurant|r||Shabir Sharif Road|33.66701|72.99797
+Berlin Foods|f||Shabir Sharif Road|33.66756|72.99756
+Zeeshan Restaurant|r||Shabir Sharif Road|33.66775|72.99750
+The Naan Cafe|r||Sachal Sarmast Road G-11|33.66819|72.99717
+Naan Shaan|r||Sachal Sarmast Road G-11|33.66795|72.99735
+Pait Pooja|f||Sachal Sarmast Road G-11|33.66865|72.99640
+Silver Grill|r||Sachal Sarmast Road G-11|33.66874|72.99641
+Food Gear|r||Sachal Sarmast Road G-11|33.66851|72.99650
+Rahat Bakers|b||Sachal Sarmast Road G-11|33.66842|72.99678
+Biryani Hut|f||Shabir Sharif Road|33.66782|72.99783
+Amigos Cuisine|r||Shabir Sharif Road|33.66797|72.99865
+Dera Khyber Restaurant|r||Shabir Sharif Road|33.66817|72.99849
+New Quetta Shah G Cafe|r||Shabir Sharif Road|33.66828|72.99840
+New Quetta Bolan Restaurant|r||Sachal Sarmast Road G-11|33.66845|72.99718
+Crispy Broast|r||Sachal Sarmast Road G-11|33.66872|72.99706
+Pizza Cottage|r||Sachal Sarmast Road G-11|33.66878|72.99783
+Karachi Nights Restaurant|r||Sachal Sarmast Road G-11|33.66892|72.99808
+Maizban Tandoori Kababish Restaurant|r||Sachal Sarmast Road G-11|33.66912|72.99791
+Karachi Eman Biryani|r|||33.66891|72.99996
+Silver Bistro|r|||33.66825|72.99676
+Pizza Inbox|f|||33.66829|72.99699
+Bannu Gull|r|||33.66805|72.99725
+Bismillah Shinwari Restaurant & BBQ|r|||33.66713|72.99791
+Hot n Spicy Chinese Cuisine|r|chinese||33.66896|72.99779
+Eat n Shake|r|||33.66798|72.99804
+Bismillah Sajji Takeaway|f|||33.66342|72.99635
+14 Street Pizza|f|pizza||33.66458|72.99505
+Haseeb Hotel|r|||33.66834|73.00701
+Foodo|r|||33.66879|73.00059
+New PHA Dhaba|f||Street 95|33.67281|72.99610
+Boom Boom Roll Paratha|f||Sachal Sarmast Road G-11|33.66925|72.99815
+Ali Baba Restaurant|r||Sachal Sarmast Road G-11|33.66948|72.99884
+The Paratha Co.|r|breakfast|Sachal Sarmast Road G-11|33.67022|72.99947
+Domino's Pizza G-11|r|pizza|Sachal Sarmast Road G-11|33.67006|72.99929
+Bread n Cakes|b||Sachal Sarmast Road G-11|33.66993|72.99939
+Rewayat Restaurant|r||Sachal Sarmast Road G-11|33.66991|72.99975
+Tehzeeb Bakers|b||G-11 Markaz|33.66964|72.99998
+Mansoor Restaurant|r|||33.67006|72.99884
+Crunchies Fast Food|f|||33.66977|72.99984
+Jolly Buns|c|burger;breakfast;pizza;tea|Street 94|33.67337|72.99644
+Noomi Tuck Shop|c|||33.66963|72.99967
+Fruit & Juice Shop|f|juice||33.66051|73.02004
+King's Cafe|c|||33.65805|73.02000
+Chinese Restaurant|r|chinese|Street 3|33.65331|73.03123
+Anaaj Food Street IIUI|f|||33.65856|73.02431
+Sultani Juice|f|juice||33.66201|73.02740
+Lala Ayub Khokha|r|||33.66789|73.00804
+Capital Delights|r|||33.66929|73.01127
+Zaika Des Des Ka|r|||33.66992|73.01232
+Pizzano|f|pizza|Street 34|33.67062|73.01576
+Mashallah Ravi|r||Street 34|33.67091|73.01629
+Norani Restaurant|r||Street 34|33.67111|73.01664
+Usman Restaurant|r||Bella Road|33.67112|73.01679
+1st American Pizza|fc|pizza|Street 36|33.67133|73.01768
+Rehmania Restaurant|r||Street 37|33.67168|73.01772
+Hot & Chilli|fc||Bella Road|33.67476|73.01438
+Italian Pizza|fc|pizza|Bella Road|33.67494|73.01425
+Hakka Bakka Chinese Takeaway|r|chinese||33.67385|73.01510
+Shinwari|r|||33.67015|73.01447
+Foothpath Ki Baat|c|||33.67421|73.01483
+Karachi Naseeb Biryani|r|biryani||33.67103|73.01688
+Lazeeza Restaurant|r|||33.63470|73.05901
+Sunrise Bakery|b|||33.63556|73.05882
+Broadway Bakers|b|||33.63532|73.05865
+Rahat Bakers|b||Sohni Road|33.64763|73.03784
+Al Ghazal Restaurant|r|||33.64684|73.03716
+KFC|f|chicken||33.64767|73.03852
+Abbasi Restaurant|r||Murree Road|33.62653|73.06967
+Al-Madina Restaurant|r||Murree Road|33.62641|73.06959
+Karachi Restaurant|r||Murree Road|33.62635|73.06925
+Dewan Chicken Broast|f|chicken||33.63177|73.07220
+KFC|f|chicken||33.63296|73.07074
+Pak Al-Madina Restaurant|r||Iran Road|33.63165|73.07177
+Bamboo Fast Food|f||Murree Road|33.63061|73.07172
+Baoo Jee Murgh Palao|r|pulao||33.63134|73.07160
+KFC|f|chicken||33.63336|73.07070
+Muhammadi Nehari House|r|nihari|Commercial Market Road|33.63360|73.07072
+Baoo Jee Murgh Palao|r|pulao||33.63816|73.06327
+Unique Bakers|b|||33.63764|73.06322
+Broadway Restaurant|r|||33.63774|73.06992
+Tahzeeb Bakers|b||5th Road|33.63926|73.06743
+Pizza Shop|f|pizza||33.63897|73.06795
+Cheezious|f|||33.63835|73.06835
+Saffron Foodies|r|||33.63828|73.06843
+Food Court Al Hekal|r|||33.63833|73.06827
+M2M's Papa Coffee|c|coffee_shop;dessert||33.63679|73.06898
+Cheezious Commercial Market|f|pizza;burger;sandwich;pasta;chicken|Nadir Plaza 4th Road Commercial Market|33.63831|73.06776
+Allah Din Restaurant & Fast Food|f||6th Road|33.64194|73.07727
+Sufi Bakers|b||6th Road|33.64206|73.07648
+Salt 'N' Chili|r||6th Road|33.64244|73.07614
+Sultania Restaurant|r||6th Road|33.64193|73.07384
+Jollibee Fri Chick|r|chicken|6th Road|33.64240|73.07374
+Pizza Hut|r|pizza||33.63874|73.07806
+Lasania Restaurant|r||5th Road|33.63815|73.07462
+Khan Bar B.Q|r|barbecue|5th Road|33.63803|73.07500
+Mohammadi Nihari|f|nihari||33.65044|73.04402
+Afghan Tikka & Plau House|r|regional||33.65633|73.05563
+Numl Main Cafe|c|||33.66770|73.05055
+Numl Old Cafe|c|||33.66698|73.05210
+Numl Second Cafe|c|||33.66687|73.04669
+Old Dhaba|r||Service Road South H-9|33.66883|73.05714
+Dhaba|r|||33.65376|73.06402
+Al Madni Restaurant|r|||33.65299|73.07094
+Dubai Food & Restaurant|r|||33.65326|73.07074
+Zum Zum Bakers|b|||33.65368|73.07040
+Zum Zum Restaurant|r|||33.65376|73.07032
+Tabaraak Restaurant|r|||33.65430|73.06997
+Al-Madina Restaurant|r|||33.65442|73.07053
+Rawalpindi Food Street|f|chicken||33.65022|73.07673
+Shahensha Tikka House|r|regional|Food Street|33.65167|73.07726
+Habibi Restaurant|r||Food Street|33.65055|73.07630
+Students Cafe|c||Food Street|33.65060|73.07651
+Bismillah Mir Restaurant|r||Food Street|33.65058|73.07642
+Karachi Hot & Spicy BBQ|r|barbecue|Food Street|33.65068|73.07666
+Khyber Darbar Restaurant|r||Food Street|33.65043|73.07677
+Pasha Tikka House|r||Food Street|33.65054|73.07684
+Tandoori Hut|r||Food Street|33.65067|73.07688
+Kabuli Restaurant|r||Food Street|33.65081|73.07694
+Al-Sheikh Tikka House|r||Food Street|33.65090|73.07702
+Pindi Food Street|f||Food Street|33.65104|73.07704
+Italian Pizza Food Street|r|pizza|Food Street|33.65153|73.07733
+KMQ BBQ|f|barbecue|Food Street|33.65168|73.07715
+Savour Foods|r|pulao|Food Street|33.65143|73.07716
+Saffron Restaurant|r||Food Street|33.65202|73.07698
+Abdullah Nan Center|b|||33.65419|73.08372
+Nan Shop|b|||33.65301|73.08201
+Zaiqa Restaurant|r||Murree Road|33.65331|73.08116
+Mehria Restaurant|r||Murree Road|33.66226|73.08486
+Shaheen Burger & Refreshment Center|f||Murree Road|33.66192|73.08475
+Dawood's Cafe & Restaurant|r||Murree Road|33.66134|73.08439
+Delicia Restaurant|r||Murree Road|33.66116|73.08432
+Hana Restaurant|r|japanese;pakistani;italian|I-8 Markaz|33.66687|73.07381
+Rahat|b|||33.66696|73.07352
+Habibi Restaurant|r|regional;pakistani;afghan|Tipu Sultan Road|33.66628|73.07407
+Gloria Jean's|c|coffee_shop||33.66731|73.07526
+KFC|f|chicken|Tipu Sultan Road|33.66725|73.07521
+Hot & Spicy|f|||33.66890|73.07631
+Pizza Hut|r|pizza||33.66726|73.07517
+Ranchers|f||Tipu Sultan Road|33.66735|73.07533
+Kandahar Restaurant|r|||33.66741|73.07330
+Gourmet Bakery|b|||33.66887|73.07502
+Am Pm Cafe|c|burger;coffee_shop;sandwich|Tipu Sultan Road|33.66702|73.07324
+Gulshan Roll In And Fried Chicken|r|chicken||33.66896|73.07601
+China Town Jade Cafe|r|chinese||33.66844|73.07544
+Quetta Tea 24/7|c|||33.66891|73.07625
+Healthy Refreshment Center|r|||33.66873|73.07595
+OPTP I-8|r|||33.66849|73.07546
+Khabbay Ki Saji|r|||33.66873|73.07670
+Hey! Pita|r|||33.66876|73.07691
+Crusteez Donuts|f|donut||33.66878|73.07681
+FATMOE'S Smash Burgers|f|burger||33.66879|73.07677
+Juicebar|f|juice||33.66880|73.07670
+Cafe Grill|r|||33.66884|73.07655
+Fume Islamabad|c|pizza;coffee_shop;burger;chinese|Tipu Sultan Road|33.66644|73.07534
+Tim Hortons|c|coffee_shop|I-8 Markaz|33.66880|73.07771
+Layers Bakeshop|b||I-8 Markaz|33.66823|73.07488
+Jamil Sweets|cf||I-8 Markaz|33.66830|73.07498
+Cheezious I-8|r|pizza|I-8 Markaz|33.66858|73.07506
+Papa John's|f|pizza|I-8 Markaz|33.66853|73.07547
+Tehzeeb Bakers|b||I-8 Markaz|33.66809|73.07551
+Rendezvous Xpress I-8|r|||33.66741|73.07472
+Tayto Cafe|f|||33.66733|73.07472
+Asian Wok By Monal|r|asian||33.66905|73.07779
+14th Street Pizza|r|pizza||33.66906|73.07767
+BRIM Big Juicy Burgers|f|burger||33.66909|73.07761
+Native Speciality Coffee|c|coffee_shop||33.66911|73.07749
+OverDose Donut Shop|f|donut||33.66913|73.07743
+Wild Wings|f|burger|Vista Markaz I-8|33.66767|73.07456
+Refreshment Cafe|c|||33.66947|73.07566
+Butt Karahi Tikka|r|pakistani|Mir Chakar Khan Road I-8 Markaz|33.66941|73.07500
+Valley Ways|b|||33.58293|73.09766
+Ayaan Bakers|b|||33.58650|73.08821
+Tehzeeb Bakers|b||Commercial Market Scheme 3|33.58617|73.08763
+KFC|f|chicken|Commercial Market Scheme 3|33.58504|73.08936
+Cheezious|f|||33.58482|73.08969
+Ali Baba Dahi Bhallay|f|indian|Commercial Market Scheme 3|33.58594|73.08910
+Crumble Cookies|c|coffee_shop;ice_cream;tea|Commercial Market Scheme 3|33.58644|73.08828
+Tehzeeb Bakers Cafe|c|sandwich;kebab;donut|Commercial Market Scheme 3|33.58645|73.08793
+Muhammadi Murgh Pulao|r|pulao||33.59547|73.12932
+Rahat Bakers|b|juice;bakery;sweets||33.60121|73.12545
+London Bakers & Sweets|b|||33.57113|73.14473
+Chiki Panda|r|chinese;pakistani;fast_food|PWD Road|33.57161|73.14580
+Shikarpuri Sweets|cf||PWD Road|33.57482|73.15157
+Habibi|r|||33.57557|73.15140
+Pizza Hut|r|pizza||33.59682|73.14033
+Subway|f|sandwich||33.59690|73.14038
+McDonald's|f|burger||33.59674|73.14037
+KFC|f|chicken||33.59797|73.13947
+Asian Pulao|r|pulao;tea;coffee|Gulberg Trade Office|33.59910|73.15456
+Abbasi Hotel|c|||33.62898|73.10348
+Kwaja Bakers|b|||33.64124|73.09774
+Paradise Gujjar Bakers|b|||33.64429|73.08734
+Jalebi in Shamsabad|cf|||33.64624|73.09074
+Quetta SK Hotel|r|||33.62945|73.11726
+Al Jawad International Hotel & Restaurant|r|||33.62947|73.11737
+Baoo Jee Murgh Pulao|r|pulao||33.62950|73.11754
+Nan Center|b|||33.65068|73.09273
+Bismillah Nan Center|b|||33.65016|73.09306
+Ahmed Burgers & Food Point|f|burger||33.62618|73.15988
+Quetta Restaurant|r|||33.62618|73.15999
+Khyber Naan Center|r|||33.62618|73.15993
+Nawab Bakers|b|||33.63909|73.15418
+Italian Pizza|f|pizza||33.63915|73.15448
+TKR Restaurant Taramri|r||Lehtrar Road Taramri|33.64168|73.15764
+Baoo Jee Murgh Pulao & Restaurant Tarlai|r|pulao|Tarlai|33.63912|73.15431
+Chaman Biryani|r|biryani|Lehtrar Road|33.63906|73.15393
+Cheezious Taramri|f||Lehtrar Road|33.64282|73.16048
+Faculty Cafe COMSATS|fc|||33.64857|73.15505
+City Bakers|b||Lehtrar Road|33.64365|73.16319
+Spicy Nandoos|r||Lehtrar Road|33.64352|73.16255
+Pizza Hut|f|pizza|Lehtrar Road|33.64353|73.16259
+Old Cafe COMSATS|c|regional||33.65098|73.15513
+Ab-2 Cafe|c|||33.64996|73.15563
+Cs Tuck Shop|c|||33.65002|73.15569
+Darbar|c|daal_chawal||33.62208|72.95683
+Cheezious|f|burger;pizza;pasta;chicken|Golra Road|33.62491|72.96991
+Lodhi Foods & Refreshment Centre|r|||33.55377|73.05776
+Dhaka Sweets|b|||33.55309|73.05710
+Zaiqa Foods|r|||33.55452|73.05889
+Kallisto|r|||33.52359|73.08995
+Hardee's|f|burger||33.52530|73.09739
+KFC|f|chicken||33.52603|73.09755
+Jungle Restaurant|r|||33.53775|73.09888
+Diva|r|||33.53318|73.09916
+Ginyaki|r|asian||33.55273|73.12185
+Basti The Food Street|r|regional||33.55290|73.12148
+Kababjees Fried Chicken|r|burger||33.54870|73.13064
+The Burning Brownie|c|coffee_shop||33.53153|73.15034
+King's Cafe|c|coffee_shop||33.53267|73.14880
+Jacaranda Family Club|r|regional|Club Avenue DHA-II|33.53423|73.16346
+Tikka Mehal|r|||33.54546|73.18701
+Royal Village|r|regional|Grand Trunk Road|33.43816|73.22885
+Park Hotel|r||Arya Mohalla|33.60629|73.06633
+c4|c|||33.63572|72.98906
+Central Library Cafe|c|||33.64181|72.99176
+RETRO|c|pizza;burger;chicken||33.63935|72.98812
+Concordia-1|c|||33.64650|72.99024
+Gannay Ka Juice|c|juice||33.64587|72.98961
+NSTP Cafe|c|||33.64646|72.99693
+MYU Cafe|c|burger;coffee_shop;sandwich|Street 40|33.67469|73.02345
+Java Hotel|r|||33.65649|73.05548
+IU Cafe|c|||33.66479|73.04450
+Haleem Ghar|r|||33.66161|73.06634
+New Stylish Restaurant|r|||33.66109|73.06665
+Student Service Center Cafe|f|pizza;burger;sandwich;pakistani;shawarma||33.64851|73.15494
+Restaurant 360|r|regional|Park Road|33.65602|73.15525

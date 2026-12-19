@@ -1,0 +1,232 @@
+MashAllah Restaurant|r|regional|Golra Road|33.62320|72.97057
+Ahsan Restaurant|r||Service Road|33.62047|72.97990
+Shinwari Hotel|r|||33.62974|72.93919
+New Al Madina Shenwari Tikka & BBQ Jhangi Syedan|r|||33.62370|72.95131
+Allah Ho Restaurant|r||Golra Road|33.62563|72.97029
+Shinwari Tikka|r|||33.62449|72.97081
+Pakistan Restaurant|r|regional|Service Road|33.62551|72.97048
+Al-Madina Restaurant|r|regional|Golra Road|33.62438|72.96995
+Chick Fillet|f|pizza;burger;ice_cream||33.62464|72.97248
+Naan Hub|c|||33.64440|72.95864
+OZ Cuisine|fc|||33.64449|72.95853
+The Road House cafe|c|||33.64452|72.95882
+Insaaf Naan Centre|fc|||33.64409|72.95895
+BBQ & More|fc|||33.64449|72.95952
+Meet up Cafe|c||Street 110|33.64576|72.96440
+Big Burger|f||Street 108|33.64543|72.96433
+Naan Village|r|||33.64526|72.96405
+Biryani Center|r|||33.64536|72.96402
+Rahat Bakers|b|||33.64555|72.96425
+Amaan Sajji|f|||33.64530|72.96378
+Bake n Take|b|||33.64571|72.96425
+Masala Rasoi Resturant|r|||33.64507|72.96370
+Bismillah Naan Center|r|||33.64515|72.96355
+Big B Pizza|f|||33.64534|72.96425
+7Th Heaven Bakery|b|||33.64573|72.96422
+Quetta Cafe|c|||33.64567|72.96429
+Ittalian Pizza|f|pizza||33.64538|72.96407
+Bakeman|b|||33.64513|72.96357
+Pappasallis Pizza|r|pizza||33.64796|72.96764
+Ganaache Bakery|b|||33.64549|72.96329
+Domino's|f|pizza||33.64545|72.96332
+Optp|f|||33.64545|72.96418
+Mr. Cod|f|||33.64548|72.96424
+Cheezious|f|||33.64582|72.96390
+Crusteez|f|donut||33.64579|72.96385
+Epic Fish and Shinwari|r|||33.64539|72.97846
+McDonald's|f|burger||33.64530|72.97576
+Mirchi Foods|f|||33.65126|72.95288
+Food Nation|f|||33.65110|72.95360
+Laziza Cafe|c|||33.65522|72.96281
+King's Nad|f|pizza;burger;drinks||33.65536|72.96355
+Element Bakery|b|||33.65528|72.96361
+Royal Biryani House|r|||33.65088|72.97154
+Hot N Spicy|r|||33.65024|72.97114
+Awami Resturant|r|||33.65046|72.97090
+4 Season Foods|r|||33.65003|72.97083
+Nawab Burger Point|f|burger|Quaid e Azam Colony Lane 2|33.56757|73.02391
+Bake Art|b|||33.54428|73.06571
+Shot n Spicy City Food Huts|r|||33.54013|73.06993
+Burgers Mafia|f|burger;barbecue;chicken;kebab;shawarma;fries|Tulsa Road Lalazar|33.56754|73.05111
+CLUB|r|||33.55583|73.08022
+Sewa Kulfi|i||Adiala Road|33.56044|73.06352
+Tandoori Tonight|r||Adiala Road|33.55966|73.06261
+Mellow Fries|f||Lane-7|33.56526|73.06217
+Black Swan Restaurant|r|||33.56606|73.06368
+Food Station Ayub Park|f|asian|National Park Road|33.57063|73.08567
+Student Biryani|r|||33.49158|73.09685
+Zam Zam Karachi Biryani|r|||33.49104|73.09794
+Daleem E Khas|r|||33.49093|73.09787
+Karachi Restaurant|r|||33.48985|73.09979
+Cakes and Bakes|b|||33.49003|73.09975
+Rafi Food Street|f|||33.50398|73.09654
+Saba Bakers|b|||33.50382|73.09615
+Mr Cousine|r|||33.49929|73.10835
+Zoupin Chinese Restaurant|r|chinese||33.51773|73.10579
+Chai Daastan|r|||33.51693|73.10708
+Tandori|r||Bahria Expressway|33.51845|73.08675
+Rasheed Sweets|b|||33.52019|73.08921
+Burning Brownie|c|||33.51984|73.09128
+The Burger Company (TBC)|f|burger||33.52021|73.09057
+Chobara|c|||33.52592|73.09111
+McDonald's|f|burger||33.52592|73.09673
+Roasters|c|||33.52651|73.09633
+Ranchers|r|||33.52665|73.09606
+Pizza Max|f|pizza||33.52688|73.09778
+Ribeye|r|steak_house;burger;pizza;italian|Theme Park Road Food Street Phase 7|33.52929|73.09824
+ZuoPin|r|chinese|Mini Commercial Ext 2 Bahria Phase 7|33.52157|73.09895
+Cakes & Bakes|b|||33.52198|73.10970
+Soft Swirl|i|||33.52938|73.09913
+The Fries Project|r|fast_food||33.53020|73.09974
+Cheezious|f|pizza;burger;regional||33.52989|73.09889
+Moon Light Bakery|b|||33.53501|73.11164
+Cinnabon|c|||33.53899|73.10939
+Rumi Restaurant|r|||33.51901|73.12630
+Subway|f|sandwich|Grand Trunk Road|33.53308|73.12979
+Fresco Sweets|b|||33.53733|73.12628
+Ayaan Bakers|b|||33.56180|73.10682
+Italian Pizza|f|pizza||33.56205|73.10622
+Hungry Bunny|f|burger||33.56244|73.10666
+Unique Bakery|b|||33.54894|73.12385
+Purple Lounge|c|||33.54983|73.12305
+Pizza Mania|r|pizza;pasta;burger;fries|Bahria Town Phase 4|33.55016|73.12309
+Cloud 9|c||Allama Iqbal Avenue|33.54943|73.12239
+Burger In Town|r|burger;sandwich;breakfast|Civic Center Bahria Town|33.55106|73.12350
+KFC|f|chicken|Allama Iqbal Avenue|33.55054|73.12542
+Saffron Grill|r|barbecue||33.54756|73.12521
+Bull Steak House|r|steak;burger||33.54672|73.12714
+Olive Garden|r||Allama Iqbal Avenue|33.55065|73.12538
+Mr Cod|r|burger;seafood|Allama Iqbal Avenue|33.55081|73.12524
+The Secret Garden|r|asian|Block C|33.55019|73.12549
+Bites|r|||33.54833|73.13168
+Wildmen|r|||33.54841|73.13188
+Gloria Jean's|c|coffee_shop||33.55516|73.12520
+Oxygen|f|pizza||33.55743|73.13631
+Dunkin' Donuts|f|donut||33.55731|73.13641
+Cock & Bull|r|burger;rolls;chinese||33.55727|73.13649
+Cross Bones|c|||33.56492|73.12661
+DOT Restaurant|r||PWD Road|33.56593|73.12854
+Cheezious|r|||33.56553|73.12924
+OPTP|f||Grand Trunk Road|33.52176|73.14979
+Quetta Tea Cafe|c|||33.52167|73.15080
+Night Owl Cafe|c|burger;regional;coffee_shop||33.53034|73.14021
+Broadway Pizza|r|pizza||33.51982|73.16290
+Pizza Inn|f|pizza||33.52982|73.15326
+Quetta Ketli|r|||33.53092|73.15744
+Kias Specialty Coffee|c|coffee_shop||33.53120|73.15766
+RGB (Really Good Burgers)|f|burger||33.52984|73.15302
+MJs Bakery|b|||33.53086|73.15996
+Khoka Khola|r|||33.53113|73.15960
+Juice World|f|juice||33.53653|73.15659
+Big Brown Cookie|c|||33.53659|73.15579
+Bake1|b|||33.53710|73.15568
+Hot N Chilli|f|chicken||33.53723|73.15681
+McDonald's|f|burger||33.52945|73.16593
+Burning Brownie|c|||33.53010|73.16626
+Wild Wings|r|burger||33.52999|73.16633
+Pizza Hut|r|pizza||33.52947|73.16583
+Costa Rica|r|asian||33.53012|73.16588
+KFC|f|chicken||33.53016|73.16612
+LIT|r|burger;pizza||33.52960|73.16609
+Layers|b|||33.52944|73.16604
+Costa Coffee|c|||33.53018|73.16650
+Nom Nom Wok|r|asian||33.52997|73.16539
+Juice And Juices|f|juice||33.52996|73.16648
+Khuboos The Doner Kebab|f|chicken||33.53000|73.16639
+Flatbreads Pizza|r|pizza||33.53016|73.16558
+Smash'd It|f|burger||33.53010|73.16544
+Spice Factory|r|||33.52984|73.16546
+Soft Swirl|i|||33.52975|73.16557
+Presto Steakhouse Cafe|r|||33.52966|73.16560
+De Afghan|r|||33.52959|73.16566
+Bamboo Wok|r|||33.52967|73.16588
+Quetta Kettli|r|||33.52986|73.16621
+Jeff BBQ|r|||33.52995|73.16613
+Terrace BBQ|r|||33.53292|73.16495
+Tanoor|r|||33.53488|73.17108
+Quetta Moon Cafe|c|||33.55209|73.13876
+OX & Grill|r|||33.55215|73.13894
+Gourmet Bakers|b|||33.56894|73.14045
+Palace Bakers and Sweets|b|||33.56503|73.15188
+Khokhar Hotel|r|desi||33.56987|73.15588
+Ali Hotel and Restaurant|r|||33.48161|73.19684
+Cafeteria PCS|c|||33.54968|73.21191
+Peoples Food Park|r|regional||33.58431|73.02498
+Suleman Bakar|b|||33.60405|73.00671
+Mashallah Fahad Restaurant|r||Dhok Mustaqeem Road|33.61362|72.99172
+Punjab Refreshment Center|b||Dhok Mustaqeem Road|33.61376|72.99217
+Rehmania Restaurant|r||Grand Trunk Road|33.61429|72.99225
+Rahnuma Foods|r|||33.61282|72.99243
+Kiani Sweets & Bakers|b||Shafi Janjua Road|33.61862|72.98255
+Wonder Bread|b|||33.61325|72.99776
+Savour Foods|r|regional;pulao;broast;kheer|Near Kainat Travels|33.61362|72.99601
+Al Farooq Bakers|b|||33.61423|73.00433
+The City Bakers|b|||33.61081|73.00437
+Bismillah Hotel|r|||33.61694|72.99616
+Fazli Bakers|b|||33.60026|73.00782
+Range Palace|r|regional|Range Road|33.60072|73.01011
+Rahat|b|||33.60768|73.01314
+Baoo Jee Restaurant|r|||33.60774|73.01305
+Mausoom's Bakers|b|||33.60742|73.01397
+Suleman Baker|b|||33.59782|73.02347
+King's|r|||33.59752|73.02929
+Wings|b|||33.60430|73.02364
+Falcon Bakers|b|||33.61422|73.01050
+Usmania|r|||33.58205|73.05930
+Gulshan Bakers|b||Mughalabad Road|33.58488|73.03454
+Mei Kong|r|chinese||33.59695|73.04856
+United Bakers|b|||33.59616|73.05235
+Kim Fah Chinese Restaurant|r|chinese||33.59521|73.04935
+Bread n Butter|b|||33.59453|73.05339
+KFC|f|chicken|Murree Road|33.59412|73.05610
+Pizza Hut|r|pizza||33.59507|73.05550
+Monal|r|||33.59207|73.05369
+Bread 'n' Butter Restaurant|r|||33.59453|73.05358
+McDonald's|f|burger|Airport Road|33.58530|73.07187
+Papasallis|r|||33.58617|73.07330
+Regency Bakers|b|||33.58977|73.07721
+Diva|r|||33.58491|73.07482
+Monal|r|||33.60269|73.04583
+Corner Juice|c|||33.59735|73.05024
+Tehzib Bakers|b||Haider Road|33.59721|73.04948
+Aziz Tikka|r|||33.59930|73.04981
+Altaf Shinwari|r|local||33.59923|73.05664
+Kashmiri Tea (Vendor)|f|||33.61678|73.05810
+Bao Ji Murgh Pulao & Restaurant|r||Murree Road|33.60209|73.06531
+Baba Jee Burger|f||Tipu Road|33.60283|73.06626
+Cafe Zaheer|c||Tipu Road|33.60268|73.06620
+Mehboob Food Centre|r||Tipu Road|33.60268|73.06633
+Madina Bakers and Sweets|b|||33.60342|73.07133
+Al-Hayat Restaurant|r||Murree Road|33.60664|73.06589
+Cafe D Arshad|c||Murree Road|33.60550|73.06601
+Saeen Jee Murgh Pulao|r||Murree Road|33.60561|73.06599
+Student Cafe|c||Tipu Road|33.60429|73.07558
+Mehran Sweets & Bakers|b||Tipu Road|33.60433|73.07570
+Z&Z Bakery|b|||33.60559|73.07964
+Savour Food (Pulao Kabab)|r|||33.61057|73.06238
+Qasar-e-Shirin|b||Murree Road|33.61645|73.06526
+Qasr-e-Namkeen|b||Murree Road|33.61599|73.06518
+Bashir Foods|f||Murree Road|33.61489|73.06427
+Sain Gee Murg Pulao and Fish Center|f||Murree Road|33.61442|73.06528
+Taste Corner|f||Murree Road|33.61259|73.06526
+Lahore Restaurant|r||Murree Road|33.61250|73.06527
+Bambino Hotel & Restaurant|r||Umer Road|33.61238|73.06548
+Sattar Tikka House|r|barbecue;pakistani|DAV College Road|33.61142|73.06183
+Moonlight Bakers|b|||33.61664|73.06525
+Usmania Restaurant|r||Umer Road|33.61264|73.06647
+Larosh Restaurant|r||Umer Road|33.61265|73.06611
+Blue Sky Larosh|r||Umer Road|33.61243|73.06651
+Shafi Cafe|c||Umer Road|33.61142|73.06635
+Tariq Khota Tikka House & Restaurant|r||Murree Road|33.61827|73.06577
+Kheer House|b|||33.61730|73.06142
+Zeeshan Bakery|b|||33.61681|73.06427
+Monal|r|||33.62244|73.06634
+Haleem Ghar|f||Murree Road|33.62253|73.06678
+Pak Tea House|c||Kohati Bazar|33.62221|73.06658
+South Edge Cafe|c|||33.64175|72.99374
+Jango|c|||33.63940|72.98802
+C3 Cafe|c|||33.64186|72.99386
+Concordia 2 Cafe|c|coffee_shop||33.64302|72.98827
+Coffee Lounge|c|||33.64758|72.99084
+Shawarma Ladz|f|||33.64776|72.99067
+Entrance Cafe|c|||33.64871|72.99959

@@ -10,6 +10,8 @@ import ReviewCard from '../../components/ReviewCard';
 import EmptyState from '../../components/EmptyState';
 import { FoodItem, Review } from '../../types';
 import { mapsUrl, directionsUrl } from '../../utils/geo';
+import { branchesOf, branchHeadline } from '../../utils/branches';
+import BranchList from '../../components/BranchList';
 
 /**
  * RESTAURANT DETAILS - photo, star rating, menu, and the PUBLIC reviews of this restaurant.
@@ -44,6 +46,8 @@ export default function RestaurantDetails() {
   }
 
   const fav = isFavorite({ restaurantId: restaurant.id });
+  const branches = branchesOf(restaurant, restaurants);
+  const nearest = branches?.rawalpindi[0];
   const mealTotal = meal.reduce((sum, f) => sum + f.price, 0);
 
   const insight = restaurantReviews.length
@@ -73,7 +77,7 @@ export default function RestaurantDetails() {
         <h1 className="font-display text-2xl font-bold text-charcoal">{restaurant.name}</h1>
         <div className="flex items-center gap-3 text-sm text-charcoal/60 mt-1 flex-wrap">
           <RatingStars value={restaurant.rating} size="md" />
-          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{restaurant.area}, Rawalpindi · {restaurant.distance} km from {userLocation.name}</span>
+          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{restaurant.area}, {restaurant.city || 'Rawalpindi'} · {restaurant.distance} km from {userLocation.name}</span>
           <Badge tone={restaurant.isOpen ? 'emerald' : 'red'}>{restaurant.isOpen ? 'Open Now' : 'Closed'}</Badge>
         </div>
         <div className="flex gap-1.5 mt-2 flex-wrap">
@@ -100,6 +104,19 @@ export default function RestaurantDetails() {
           )}
         </div>
       </div>
+
+      {branches && (
+        <div className="mt-6 bg-white rounded-xl border border-charcoal/5 shadow-soft p-4">
+          <p className="text-sm font-semibold text-charcoal">
+            {branchHeadline(branches)}
+          </p>
+          <p className="text-xs text-charcoal/50 mb-2">
+            Nearest to {userLocation.name} first. Pick a branch to see it or open its location.
+            {nearest && nearest.id !== restaurant.id && ` The nearest Rawalpindi branch is ${nearest.area} (${nearest.distance} km).`}
+          </p>
+          <BranchList group={branches} current={restaurant} from={userLocation} />
+        </div>
+      )}
 
       {insight && (
         <div className="mt-6 bg-white rounded-xl border border-charcoal/5 shadow-soft p-4">

@@ -82,7 +82,26 @@ export type RwpArea =
   | 'F-6'
   | 'F-7'
   | 'F-10'
-  | 'G-9';
+  | 'G-9'
+  // added with the OpenStreetMap import (Dec 2026)
+  | 'Golra'
+  | 'G-13'
+  | 'H-12 (NUST)'
+  | 'G-11'
+  | 'H-9'
+  | 'I-8'
+  | 'Tarlai'
+  | 'Gulberg'
+  | 'DHA Phase 2'
+  | 'Bahria Phase 7'
+  | 'Bahria Phase 8'
+  | 'Lalazar'
+  | 'Pirwadhai'
+  | 'Shamsabad'
+  | 'Rawat'
+  | 'Taxila'
+  | 'Gujar Khan'
+  | 'Kahuta Road';
 
 export interface Restaurant {
   id: string;
@@ -101,6 +120,10 @@ export interface Restaurant {
   openingDate: string; // ISO date
   isOpen: boolean;
   image: string;
+  /** City shown in the address: Rawalpindi, Islamabad, or a district town (Taxila, Gujar Khan ...). */
+  city?: string;
+  /** 'osm' = imported from OpenStreetMap; menu prices are estimates and the rating is a placeholder. */
+  source?: 'osm' | 'catalog';
 }
 
 export interface FoodItem {

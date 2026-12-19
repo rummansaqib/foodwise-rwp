@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Sparkles, Users, Wallet } from 'lucide-react';
+import { MapPin, Sparkles, Users, Wallet } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { findFood } from '../../ai/recommendationEngine';
+import { findFood, nearbyRadiusOf } from '../../ai/recommendationEngine';
 import { api } from '../../services/apiClient';
 import { recommendationFromApi } from '../../services/mappers';
 import FilterPanel, { defaultFilters, FilterState, useFacets } from '../../components/FilterPanel';
 import RecommendationCard from '../../components/RecommendationCard';
+import { onePerFranchise } from '../../utils/branches';
 import ScoreBreakdown from '../../components/ScoreBreakdown';
 import EmptyState from '../../components/EmptyState';
 import { FindFoodParams, Recommendation } from '../../types';
@@ -58,7 +59,7 @@ export default function FindFood() {
         setError(message || 'No restaurant matches these settings. Try changing the budget, group size or filters.');
         return;
       }
-      setResults(recs);
+      setResults(onePerFranchise(recs)); // one card per chain; its other branches are under "Branches"
     };
 
     if (isConnected) {
@@ -210,9 +211,19 @@ export default function FindFood() {
           <h2 className="font-display text-lg font-semibold text-charcoal">
             {searchedDish ? <>Meals with &ldquo;{searchedDish}&rdquo; for {persons} {persons === 1 ? 'person' : 'people'} within Rs. {budget.toLocaleString()}</> : 'Top Recommendations'}
           </h2>
+          <p className="text-sm text-charcoal/60 -mt-3 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+            {filters.area && filters.area !== 'Rawalpindi'
+              ? <>Restaurants in {filters.area}, distances from {userLocation.name}</>
+              : typeof filters.maxDistance === 'number'
+                ? <>Within {filters.maxDistance} km of {userLocation.name}, best match first</>
+                : nearbyRadiusOf(results)
+                  ? <>Nearest to {userLocation.name}: restaurants within {nearbyRadiusOf(results)} km, best match first</>
+                  : <>Few places near {userLocation.name} match, so the whole city was searched</>}
+          </p>
           <div className="grid md:grid-cols-2 gap-5">
             {results.map((rec) => (
-              <RecommendationCard key={rec.restaurant.id} rec={rec} onDetails={setModalRec} onChoose={chooseMeal} />
+              <RecommendationCard key={rec.restaurant.id} rec={rec} onDetails={setModalRec} />
             ))}
           </div>
         </div>
@@ -226,7 +237,7 @@ export default function FindFood() {
         />
       )}
 
-      <ScoreBreakdown rec={modalRec} onClose={() => setModalRec(null)} />
+      <ScoreBreakdown rec={modalRec} onClose={() => setModalRec(null)} onChoose={chooseMeal} />
     </div>
   );
 }

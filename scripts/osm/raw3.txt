@@ -1,0 +1,16 @@
+Faculty Lounge|c|||33.64540|72.98850
+Old Mess Hall|c|regional;chicken||33.51992|73.17476
+New Mess Hall|r|burger;pizza;chinese;chicken;regional||33.52105|73.17434
+Kohistan|r|||33.73457|72.80262
+UET Student Service Center|b||Farooqia Road|33.76902|72.82162
+Paradise Cafe|c||Khanpur Road|33.76874|72.82604
+Lazizia Restaurant|r|regional||33.27945|73.28731
+Dheep 12|r|||33.27907|73.28752
+Ymmy 36 Ice Cream|i|||33.27895|73.28760
+Village Garden Restaurant|r|||33.27998|73.28700
+Tandoori Village|r|||33.28083|73.28549
+New Kashmir Hotel|r|||33.28102|73.28532
+Dawat Restaurant|r|||33.28693|73.27833
+Taj Restaurant|r|||33.28464|73.28029
+Rahat Bakers|b|||33.25689|73.30319
+Mexico Pizza Burger and Fried Chicken|f|burger;pizza|Rawalpindi Kahuta Azad Pattan Road|33.59309|73.37283

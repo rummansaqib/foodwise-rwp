@@ -279,6 +279,35 @@ export function findFood({ restaurants, menuItems, profile, history, params }: G
   };
 }
 
+/** Search circles around the user, smallest first (km). */
+export const NEARBY_RADII_KM = [3, 5, 8, 12, 20];
+/** How many matches the smallest circle must hold before the search stops widening. */
+export const NEARBY_MIN_RESULTS = 6;
+
+/**
+ * NEAREST FIRST: when the user picked no area and no maximum distance, keep only the restaurants in
+ * the smallest circle around them (3, 5, 8, 12, 20 km) that still holds enough good matches.
+ * Inside that circle results stay ranked by their score. If even 20 km is too few (a rare dish),
+ * nothing is cut, so a match is never hidden.
+ */
+export function keepNearby<T extends { restaurant: Restaurant }>(ranked: T[], params: Pick<FindFoodParams, 'area' | 'maxDistance'>): T[] {
+  const areaChosen = params.area && params.area !== 'Rawalpindi';
+  const distanceChosen = params.maxDistance && params.maxDistance !== 'Any';
+  if (areaChosen || distanceChosen) return ranked;
+  for (const km of NEARBY_RADII_KM) {
+    const inside = ranked.filter((r) => r.restaurant.distance <= km);
+    if (inside.length >= NEARBY_MIN_RESULTS) return inside;
+  }
+  return ranked;
+}
+
+/** The search circle that a list of results came from (for "within 5 km of ..."), or null if it is city-wide. */
+export function nearbyRadiusOf(results: { restaurant: Restaurant }[]): number | null {
+  if (!results.length) return null;
+  const far = Math.max(...results.map((r) => r.restaurant.distance));
+  return NEARBY_RADII_KM.find((km) => far <= km) ?? null;
+}
+
 export function generateRecommendations({ restaurants, menuItems, profile, history, params }: GenerateParams): Recommendation[] {
   const { budget, persons } = params;
   const results: Recommendation[] = [];
@@ -350,6 +379,9 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
   }
 
   results.sort((a, b) => b.score.total - a.score.total);
+  const nearby = keepNearby(results, params);
+  results.length = 0;
+  results.push(...nearby);
 
   // Tag a few results for the "Best Matches" sections (Sec. 46)
   if (results.length) {
@@ -359,7 +391,7 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
     const highestRated = [...results].sort((a, b) => b.restaurant.rating - a.restaurant.rating)[0];
     if (highestRated) highestRated.tags.push('Highest Rated');
     const nearest = [...results].sort((a, b) => a.restaurant.distance - b.restaurant.distance)[0];
-    if (nearest) nearest.tags.push('Best for Group');
+    if (nearest) nearest.tags.push('Nearest');
   }
 
   return results;

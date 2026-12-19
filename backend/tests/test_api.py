@@ -224,7 +224,7 @@ def test_precise_error_messages(client, user_h):
 # ---------- location, several wishes, restaurants without main dishes ----------
 def test_distance_is_measured_from_the_users_position(client):
     # Bahria Town (far from Saddar): the same restaurant is nearer when the user stands in Bahria Town
-    base = {"budget": 3000, "persons": 2}
+    base = {"budget": 3000, "persons": 2, "max_distance": 100}  # explicit distance: no nearest-first cut
     saddar = client.post("/recommend/find-food", json={**base, "user_lat": 33.5989, "user_lng": 73.0479}).json()
     bahria = client.post("/recommend/find-food", json={**base, "user_lat": 33.5227, "user_lng": 73.1478}).json()
     d_s = {r["restaurant"]["id"]: r["restaurant"]["distance_km"] for r in saddar}
@@ -256,3 +256,11 @@ def test_restaurant_without_main_dishes_still_gets_a_meal(client):
     r = client.post("/recommend/find-food", json={"budget": 1500, "persons": 2, "dish_query": "ice cream, sundae"})
     names = [x["restaurant"]["name"] for x in r.json()] if r.status_code == 200 else []
     assert any(n in ("Baskin Robbins", "Hoopers") for n in names)
+
+
+def test_without_area_or_distance_the_nearest_restaurants_come_first(client):
+    # Bahria Phase 4: a meal for 4 friends should come from close by, not from Satellite Town
+    rows = client.post("/recommend/find-food", json={"budget": 5000, "persons": 4, "user_lat": 33.5505, "user_lng": 73.1245}).json()
+    assert len(rows) >= 6
+    assert all(r["restaurant"]["distance_km"] <= 5 for r in rows)
+    assert not any(r["restaurant"]["area"] == "Satellite Town" for r in rows)

@@ -93,3 +93,61 @@ describe('several wishes and restaurants without main dishes', () => {
     expect(meal!.total).toBeLessThanOrEqual(1500);
   });
 });
+
+// ---------- franchises: branches of the same chain, nearest first ----------
+import { brandOf, branchesOf } from '../src/utils/branches';
+import { withDistanceFrom, DEFAULT_LOCATION, mapsUrl } from '../src/utils/geo';
+describe('franchise branches', () => {
+  const near = withDistanceFrom(restaurants, DEFAULT_LOCATION);
+  it('groups chain outlets and sorts Rawalpindi branches by distance from the user', () => {
+    const kfc = near.find((r) => brandOf(r.name) === 'KFC')!;
+    const g = branchesOf(kfc, near)!;
+    expect(g.rawalpindi.length).toBeGreaterThan(1);
+    expect(g.rawalpindi.every((b) => b.city !== 'Islamabad')).toBe(true);
+    const d = g.rawalpindi.map((b) => b.distance);
+    expect(d).toEqual([...d].sort((a, b) => a - b));
+  });
+  it('never groups unrelated shops that share a common name', () => {
+    expect(brandOf('Al-Madina Restaurant')).toBeNull();
+    expect(brandOf('Italian Pizza')).toBeNull();
+    expect(brandOf('Monal Islamabad')).toBeNull();
+    const single = near.find((r) => r.name === 'Bundu Khan')!;
+    expect(branchesOf(single, near)).toBeNull();
+  });
+  it('opens OpenStreetMap places at their exact position', () => {
+    const osm = near.find((r) => r.source === 'osm')!;
+    expect(mapsUrl(osm)).toContain(encodeURIComponent(`${osm.latitude},${osm.longitude}`));
+  });
+});
+
+describe('one card per franchise in results', () => {
+  it('keeps the best-ranked branch of each chain and every single restaurant', async () => {
+    const { onePerFranchise } = await import('../src/utils/branches');
+    const recs = findFood({ restaurants, menuItems, profile: defaultUserProfile, history: [], params: { budget: 2500, persons: 4, dishQuery: 'burger' } }).results;
+    const shown = onePerFranchise(recs);
+    const brands = shown.map((r) => brandOf(r.restaurant.name)).filter(Boolean);
+    expect(new Set(brands).size).toBe(brands.length);
+    expect(shown[0]).toBe(recs[0]);
+  });
+});
+
+describe('nearest restaurants first', () => {
+  it('from Bahria Phase 4 a meal for friends comes from nearby, not Satellite Town', async () => {
+    const { AREAS } = await import('../src/data/restaurants');
+    const [lat, lng] = AREAS['Bahria Phase 4'];
+    const near = withDistanceFrom(restaurants, { name: 'Bahria Phase 4', lat, lng, source: 'preset' });
+    const recs = findFood({ restaurants: near, menuItems, profile: defaultUserProfile, history: [], params: { budget: 5000, persons: 4 } }).results;
+    expect(recs.length).toBeGreaterThanOrEqual(6);
+    expect(recs.every((r) => r.restaurant.distance <= 5)).toBe(true);
+    expect(recs.some((r) => r.restaurant.area === 'Satellite Town')).toBe(false);
+  });
+  it('an explicit area or distance filter is left exactly as the user chose it', () => {
+    const recs = findFood({ restaurants, menuItems, profile: defaultUserProfile, history: [], params: { budget: 5000, persons: 4, maxDistance: 'Any', area: 'Satellite Town' } }).results;
+    expect(recs.every((r) => r.restaurant.area === 'Satellite Town')).toBe(true);
+  });
+  it('widens to the whole city when a rare dish is not found nearby', () => {
+    const all = findFood({ restaurants, menuItems, profile: defaultUserProfile, history: [], params: { budget: 3000, persons: 1, dishQuery: 'nihari', maxDistance: 'Any' } }).results;
+    const auto = findFood({ restaurants, menuItems, profile: defaultUserProfile, history: [], params: { budget: 3000, persons: 1, dishQuery: 'nihari' } }).results;
+    if (all.length < 6) expect(auto.length).toBe(all.length);
+  });
+});
