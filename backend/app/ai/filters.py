@@ -92,7 +92,15 @@ def query_tokens(q: str) -> List[str]:
     return [_ALIASES.get(t, t) for t in re.split(r"[^a-z0-9]+", (q or "").lower()) if len(t) > 1]
 
 
+def split_wishes(query: str) -> List[str]:
+    """"biryani, burger" -> ["biryani", "burger"]  (people who want different things)."""
+    return [w.strip() for w in re.split(r"[,;]", query or "") if query_tokens(w)]
+
+
 def matches_dish(f, query: str) -> bool:
+    wishes = split_wishes(query)
+    if len(wishes) > 1:
+        return any(matches_dish(f, w) for w in wishes)
     tokens = query_tokens(query)
     if not tokens:
         return True

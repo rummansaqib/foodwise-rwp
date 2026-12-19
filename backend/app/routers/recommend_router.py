@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.geo import haversine_km
 from app.core.security import get_optional_user
 from app.models.db_models import User, Restaurant, MenuItem, HistoryItem, RecommendationLog
 from app.schemas.schemas import FindFoodRequest, RecommendationOut
@@ -43,6 +44,18 @@ def _effective_user(user, payload: FindFoodRequest):
     )
 
 
+def _with_distance_from_user(restaurants, payload):
+    """If the user sent a position, return copies of the restaurants whose distance is measured from it."""
+    if payload.user_lat is None or payload.user_lng is None:
+        return restaurants
+    out = []
+    for r in restaurants:
+        d = {c.name: getattr(r, c.name) for c in r.__table__.columns}
+        d["distance_km"] = round(haversine_km(payload.user_lat, payload.user_lng, r.latitude, r.longitude), 1)
+        out.append(SimpleNamespace(**d))
+    return out
+
+
 @router.post("/find-food", response_model=list[RecommendationOut])
 def find_food(payload: FindFoodRequest, current_user: Optional[User] = Depends(get_optional_user), db: Session = Depends(get_db)):
     restaurants = db.query(Restaurant).filter(Restaurant.is_open == True).all()  # noqa: E712
@@ -69,6 +82,7 @@ def find_food(payload: FindFoodRequest, current_user: Optional[User] = Depends(g
     }
     user = _effective_user(current_user, payload)
 
+    restaurants = _with_distance_from_user(restaurants, payload)
     recs = generate_recommendations(
         restaurants=restaurants,
         menu_by_restaurant=menu_by_restaurant,

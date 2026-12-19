@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Leaf, Menu as MenuIcon, Search, UserCircle } from 'lucide-react';
+import { Leaf, MapPin, Menu as MenuIcon, Search, UserCircle } from 'lucide-react';
+import LocationPicker from './LocationPicker';
 import { useApp } from '../context/AppContext';
 
 const NAV = [
@@ -14,7 +15,8 @@ const NAV = [
 
 /** Top bar. Guests see Log in / Sign up; signed-in users see their name and Log out; admins also get the Admin panel link. */
 export default function Navbar() {
-  const { role, setRole, authUser, isGuest, isAdmin, logout } = useApp();
+  const { role, setRole, authUser, isGuest, isAdmin, logout, userLocation } = useApp();
+  const [locOpen, setLocOpen] = useState(false);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const navigate = useNavigate();
@@ -60,6 +62,11 @@ export default function Navbar() {
         )}
 
         <div className="flex items-center gap-3 shrink-0">
+          {role === 'user' && (
+            <button onClick={() => setLocOpen(true)} className="flex items-center gap-1 text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-full px-2.5 py-1.5 max-w-[9rem]" aria-label="Change my location">
+              <MapPin className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{userLocation.name}</span>
+            </button>
+          )}
           {/* Guest: login / sign up.  Signed in: name + log out (+ admin panel link for administrators). */}
           {isGuest ? (
             <div className="hidden sm:flex items-center gap-2 text-xs font-medium">
@@ -110,6 +117,7 @@ export default function Navbar() {
           </div>
         </div>
       )}
+      <LocationPicker open={locOpen} onClose={() => setLocOpen(false)} />
     </header>
   );
 }

@@ -3,6 +3,7 @@ import {
   ViewMode, FavoriteEntry as FavEntry, FoodItem, HistoryItem, Restaurant, Review, ToastMessage, UserProfile,
 } from '../types';
 import * as storage from '../services/storageService';
+import { UserLocation, DEFAULT_LOCATION, withDistanceFrom } from '../utils/geo';
 import { checkBackend, api } from '../services/apiClient';
 import {
   restaurantFromApi, restaurantToApi, menuFromApi, menuToApi, reviewFromApi, reviewToApi, historyFromApi,
@@ -38,7 +39,9 @@ interface AppContextValue {
   profile: UserProfile;
   updateProfile: (patch: Partial<UserProfile['diet']> & Partial<Pick<UserProfile, 'favoriteCuisines' | 'mealTypePreferences'>>) => void;
 
-  restaurants: Restaurant[];
+  restaurants: Restaurant[];          // `distance` is measured from userLocation
+  userLocation: UserLocation;         // where the user says they are (area or GPS)
+  setUserLocation: (l: UserLocation) => void;
   menuItems: FoodItem[];
   refreshCatalog: () => void;
   saveRestaurant: (r: Restaurant) => void;
@@ -78,7 +81,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [authUser, setAuthUser] = useState<AuthUser | null>(null); // null = guest
 
   const [profile, setProfile] = useState<UserProfile>(storage.getUserProfile());
-  const [restaurants, setRestaurants] = useState<Restaurant[]>(storage.getRestaurants());
+  const [rawRestaurants, setRestaurants] = useState<Restaurant[]>(storage.getRestaurants());
+  const [userLocation, setUserLocationState] = useState<UserLocation>(() => {
+    try { const s = localStorage.getItem('foodwise.location'); if (s) return JSON.parse(s) as UserLocation; } catch { /* ignore */ }
+    return DEFAULT_LOCATION;
+  });
+  const setUserLocation = useCallback((l: UserLocation) => {
+    setUserLocationState(l);
+    try { localStorage.setItem('foodwise.location', JSON.stringify(l)); } catch { /* ignore */ }
+  }, []);
+  const restaurants = useMemo(() => withDistanceFrom(rawRestaurants, userLocation), [rawRestaurants, userLocation]);
   const [menuItems, setMenuItems] = useState<FoodItem[]>(storage.getMenuItems());
   const [favorites, setFavorites] = useState<FavoriteEntry[]>(storage.getFavorites());
   const [history, setHistory] = useState<HistoryItem[]>(storage.getHistory());
@@ -397,7 +409,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     role, setRole,
     backendAvailable, authUser, isGuest, ready, isConnected, isAdmin, reloadFromServer, signup, login, logout,
     profile, updateProfile,
-    restaurants, menuItems, refreshCatalog, saveRestaurant, deleteRestaurantById, saveMenuItem, deleteMenuItemById,
+    restaurants, userLocation, setUserLocation, menuItems, refreshCatalog, saveRestaurant, deleteRestaurantById, saveMenuItem, deleteMenuItemById,
     favorites, toggleFavorite: toggleFavoriteFn, isFavorite,
     history, addHistoryItem: addHistoryItemFn,
     loadRestaurantReviews, submitReview, deleteOwnReview,
@@ -407,7 +419,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     exportData: storage.exportData,
     importData: storage.importData,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [role, backendAvailable, authUser, ready, isConnected, isAdmin, profile, restaurants, menuItems, favorites, history, reviews, toasts]);
+  }), [role, backendAvailable, authUser, ready, isConnected, isAdmin, profile, restaurants, userLocation, menuItems, favorites, history, reviews, toasts]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

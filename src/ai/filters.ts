@@ -89,7 +89,14 @@ export function queryTokens(q: string): string[] {
   return q.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 1).map((t) => ALIASES[t] ?? t);
 }
 
+/** "biryani, burger" -> ["biryani", "burger"]  (people who want different things). */
+export function splitWishes(query: string): string[] {
+  return query.split(/[,;]/).map((w) => w.trim()).filter((w) => queryTokens(w).length);
+}
+
 export function matchesDish(f: FoodItem, query: string): boolean {
+  const wishes = splitWishes(query);
+  if (wishes.length > 1) return wishes.some((w) => matchesDish(f, w));
   const tokens = queryTokens(query);
   if (!tokens.length) return true;
   const hay = `${f.name} ${f.category} ${f.ingredients.join(' ')}`.toLowerCase();

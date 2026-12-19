@@ -80,7 +80,8 @@ def _plan_score(units, persons) -> float:
     return sum(_quality(u) for u in units) + 0.7 * distinct - 0.15 * waste
 
 
-def _upgrade_mains(units, mains, persons, cap):
+def _upgrade_mains(units, mains, persons, cap, locked=0):
+    """`locked` = number of leading units that must stay (dishes the user asked for)."""
     plan = list(units)
     for _ in range(60):
         base = _plan_score(plan, persons)
@@ -88,7 +89,7 @@ def _upgrade_mains(units, mains, persons, cap):
         best_i, best_c, best_ratio = -1, None, 0.0
         seen = set()
         for i, u in enumerate(plan):
-            if u.id in seen:
+            if i < locked or u.id in seen:
                 continue
             seen.add(u.id)
             for c in mains:
@@ -122,8 +123,10 @@ def cheapest_cover_cost(menu_items: List, persons: int) -> Optional[float]:
     return _cost(units) if units else None
 
 
-def optimize_meal(menu_items: List, budget: float, persons: int) -> Optional[dict]:
+def optimize_meal(menu_items: List, budget: float, persons: int, required: Optional[List] = None) -> Optional[dict]:
+    """`required` = main dishes the meal must contain (one per wish when people want different things)."""
     persons = max(1, int(persons))
+    required = list(required or [])[:persons]
     items = [m for m in menu_items if m.price and m.price > 0]
     if not items or budget <= 0:
         return None
@@ -133,10 +136,12 @@ def optimize_meal(menu_items: List, budget: float, persons: int) -> Optional[dic
 
     mains = by_role("main") or items
 
-    # 1. cheapest way to feed everybody
-    base_units = _min_cover(mains, persons)
-    if base_units is None:
+    # 1. cheapest way to feed everybody (the required dishes first, then the cheapest cover of the rest)
+    remaining = persons - _cover(required)
+    rest_units = _min_cover(mains, remaining) if remaining > 0 else []
+    if rest_units is None:
         return None
+    base_units = required + rest_units
     base_cost = _cost(base_units)
     if base_cost > budget:
         return None
@@ -168,7 +173,7 @@ def optimize_meal(menu_items: List, budget: float, persons: int) -> Optional[dic
     # 3. upgrade mains
     has_extras = len(by_role("salad")) + len(by_role("starter")) + len(by_role("dessert")) > 0
     main_cap = max(base_cost, min(budget - reserve, budget * 0.6 if has_extras else budget - reserve))
-    units = _upgrade_mains(base_units, mains, persons, main_cap)
+    units = _upgrade_mains(base_units, mains, persons, main_cap, len(required))
 
     bread = bread_for(units)
     bread_on = with_bread or (bread["qty"] > 0 and _cost(units) + bread["cost"] + (drink_cost if with_drinks else 0) <= budget)
@@ -195,7 +200,7 @@ def optimize_meal(menu_items: List, budget: float, persons: int) -> Optional[dic
 
     # 4. add-ons
     def try_add(role, per_person_units, exclude):
-        pool = sorted((i for i in by_role(role) if i.id not in exclude),
+        pool = sorted((i for i in by_role(role) if i.id not in exclude and i.id not in {u.id for u in units}),
                       key=lambda i: (-_quality(i), i.price))
         for item in pool:
             qty = persons if per_person_units else math.ceil(persons / _serves(item))
@@ -213,7 +218,7 @@ def optimize_meal(menu_items: List, budget: float, persons: int) -> Optional[dic
     # 5. spend the rest
     room = budget - (spent() - _cost(units))
     prev_units, prev_bread, prev_bread_on = units, bread, bread_on
-    units = _upgrade_mains(units, mains, persons, room)
+    units = _upgrade_mains(units, mains, persons, room, len(required))
     bread = bread_for(units)
     if bread["qty"] == 0:
         bread_on = False

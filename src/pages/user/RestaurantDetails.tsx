@@ -9,6 +9,7 @@ import Modal from '../../components/Modal';
 import ReviewCard from '../../components/ReviewCard';
 import EmptyState from '../../components/EmptyState';
 import { FoodItem, Review } from '../../types';
+import { mapsUrl, directionsUrl } from '../../utils/geo';
 
 /**
  * RESTAURANT DETAILS - photo, star rating, menu, and the PUBLIC reviews of this restaurant.
@@ -19,7 +20,7 @@ export default function RestaurantDetails() {
   const { id } = useParams();
   const {
     restaurants, menuItems, profile, authUser, isGuest, isConnected, backendAvailable, isFavorite, toggleFavorite,
-    loadRestaurantReviews, submitReview, deleteOwnReview,
+    loadRestaurantReviews, submitReview, deleteOwnReview, userLocation,
   } = useApp();
   const [restaurantReviews, setRestaurantReviews] = useState<Review[]>([]);
   const refreshReviews = () => { if (id) loadRestaurantReviews(id).then(setRestaurantReviews); };
@@ -72,7 +73,7 @@ export default function RestaurantDetails() {
         <h1 className="font-display text-2xl font-bold text-charcoal">{restaurant.name}</h1>
         <div className="flex items-center gap-3 text-sm text-charcoal/60 mt-1 flex-wrap">
           <RatingStars value={restaurant.rating} size="md" />
-          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{restaurant.area}, Rawalpindi</span>
+          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" />{restaurant.area}, Rawalpindi · {restaurant.distance} km from {userLocation.name}</span>
           <Badge tone={restaurant.isOpen ? 'emerald' : 'red'}>{restaurant.isOpen ? 'Open Now' : 'Closed'}</Badge>
         </div>
         <div className="flex gap-1.5 mt-2 flex-wrap">
@@ -82,6 +83,12 @@ export default function RestaurantDetails() {
 
         <div className="flex gap-2 mt-4 flex-wrap">
           <Link to="/find-food" className="text-sm font-medium text-white bg-emerald-700 rounded-lg px-4 py-2 hover:bg-emerald-800 transition-colors">Get Recommendation</Link>
+          <a href={mapsUrl(restaurant)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 transition-colors flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5" /> Show on map
+          </a>
+          <a href={directionsUrl(restaurant, userLocation)} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 transition-colors">
+            Directions
+          </a>
           {isGuest ? (
             <Link to="/account" className="text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-4 py-2 hover:bg-emerald-50 transition-colors flex items-center gap-1.5">
               <MessageSquare className="w-3.5 h-3.5" /> Log in to write a review

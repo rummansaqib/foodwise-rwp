@@ -1,4 +1,5 @@
 import { CheckCircle2, Heart, MapPin } from 'lucide-react';
+import { mapsUrl } from '../utils/geo';
 import { Link } from 'react-router-dom';
 import { Recommendation } from '../types';
 import RatingStars from './RatingStars';
@@ -95,6 +96,10 @@ export default function RecommendationCard({
           >
             Why this?
           </button>
+          <a href={mapsUrl(rec.restaurant)} target="_blank" rel="noopener noreferrer"
+            className="flex items-center justify-center gap-1 text-sm font-medium text-emerald-700 border border-emerald-200 rounded-lg px-3 py-2 hover:bg-emerald-50 transition-colors" aria-label={`Show ${rec.restaurant.name} on map`}>
+            <MapPin className="w-3.5 h-3.5" /> Map
+          </a>
           {onChoose ? (
             <button
               onClick={() => onChoose(rec)}

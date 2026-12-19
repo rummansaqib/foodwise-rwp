@@ -29,7 +29,7 @@ function deriveMealTypes(cuisines: CuisineType[]): MealType[] {
 // ---------------------------------------------------------------------------
 
 // Approximate centre points of each area (lat, lng)
-const AREAS: Record<RwpArea, [number, number]> = {
+export const AREAS: Record<RwpArea, [number, number]> = {
   'Saddar': [33.5989, 73.0479], 'Commercial Market': [33.6203, 73.0685], 'Bahria Town': [33.5227, 73.1478],
   'PWD': [33.549, 73.1296], 'Chaklala': [33.5981, 73.0995], 'Satellite Town': [33.6461, 73.0551],
   'Raja Bazaar': [33.6293, 73.0454], 'Murree Road': [33.6157, 73.0631], 'Scheme 3': [33.6402, 73.0796],

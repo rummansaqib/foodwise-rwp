@@ -92,7 +92,8 @@ function planScore(units: FoodItem[], persons: number): number {
 }
 
 /** Repeatedly swap one unit for a better one while the cap allows. */
-function upgradeMains(units: FoodItem[], mains: FoodItem[], persons: number, cap: number): FoodItem[] {
+/** `locked` = number of leading units that must stay (dishes the user asked for). */
+function upgradeMains(units: FoodItem[], mains: FoodItem[], persons: number, cap: number, locked = 0): FoodItem[] {
   let plan = [...units];
   for (let iter = 0; iter < 60; iter++) {
     const base = planScore(plan, persons);
@@ -103,7 +104,7 @@ function upgradeMains(units: FoodItem[], mains: FoodItem[], persons: number, cap
     const seen = new Set<string>();
     for (let i = 0; i < plan.length; i++) {
       const u = plan[i];
-      if (seen.has(u.id)) continue;
+      if (i < locked || seen.has(u.id)) continue;
       seen.add(u.id);
       for (const c of mains) {
         if (c.id === u.id) continue;
@@ -133,8 +134,10 @@ export function cheapestCoverCost(menuItems: FoodItem[], persons: number): numbe
   return units ? cost(units) : null;
 }
 
-export function optimizeMeal(menuItems: FoodItem[], budget: number, persons: number): MealCombination | null {
+/** `required` = main dishes the meal must contain (one per wish when people want different things). */
+export function optimizeMeal(menuItems: FoodItem[], budget: number, persons: number, required: FoodItem[] = []): MealCombination | null {
   persons = Math.max(1, Math.floor(persons));
+  required = required.slice(0, persons);
   const items = menuItems.filter((m) => m.price > 0);
   if (!items.length || budget <= 0) return null;
 
@@ -142,9 +145,11 @@ export function optimizeMeal(menuItems: FoodItem[], budget: number, persons: num
   let mains = byRole('main');
   if (!mains.length) mains = items;
 
-  // 1. cheapest way to feed everybody
-  const baseUnits = minCover(mains, persons);
-  if (!baseUnits) return null;
+  // 1. cheapest way to feed everybody (the required dishes first, then the cheapest cover of the rest)
+  const remaining = persons - cover(required);
+  const restUnits = remaining > 0 ? minCover(mains, remaining) : [];
+  if (!restUnits) return null;
+  const baseUnits = [...required, ...restUnits];
   const baseCost = cost(baseUnits);
   if (baseCost > budget) return null;
 
@@ -172,7 +177,7 @@ export function optimizeMeal(menuItems: FoodItem[], budget: number, persons: num
   // 3. upgrade mains (use up to ~60% of the money when extras exist, else all)
   const hasExtras = byRole('salad').length + byRole('starter').length + byRole('dessert').length > 0;
   const mainCap = Math.max(baseCost, Math.min(budget - reserve, hasExtras ? budget * 0.6 : budget - reserve));
-  let units = upgradeMains(baseUnits, mains, persons, mainCap);
+  let units = upgradeMains(baseUnits, mains, persons, mainCap, required.length);
 
   // bread must follow the final choice of mains
   let bread = breadFor(units);
@@ -196,7 +201,7 @@ export function optimizeMeal(menuItems: FoodItem[], budget: number, persons: num
 
   // 4. add-ons by priority while money and satiety allow
   const tryAdd = (role: Role, perPersonUnits: boolean, exclude: string[] = []): boolean => {
-    const pool = byRole(role).filter((i) => !exclude.includes(i.id))
+    const pool = byRole(role).filter((i) => !exclude.includes(i.id) && !units.some((u) => u.id === i.id))
       .sort((a, b) => quality(b) - quality(a) || a.price - b.price);
     for (const item of pool) {
       const qty = perPersonUnits ? persons : Math.ceil(persons / serves(item));
@@ -217,7 +222,7 @@ export function optimizeMeal(menuItems: FoodItem[], budget: number, persons: num
   const prevUnits = units;
   const prevBread = bread;
   const prevBreadOn = breadOn;
-  units = upgradeMains(units, mains, persons, room);
+  units = upgradeMains(units, mains, persons, room, required.length);
   bread = breadFor(units);
   if (bread.qty === 0) breadOn = false;
   else if (!breadOn && spent() + bread.cost <= budget) breadOn = true;

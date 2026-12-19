@@ -174,6 +174,8 @@ class FindFoodRequest(BaseModel):
     meal_types: Optional[List[str]] = None
     min_rating: Optional[float] = None
     max_distance: Optional[float] = None
+    user_lat: Optional[float] = None            # where the user is (distance and "near me" are measured from here)
+    user_lng: Optional[float] = None
     spice_preference: Optional[str] = None
     dietary_preference: Optional[str] = None
     # Hard filters from the Find Food form

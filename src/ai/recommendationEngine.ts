@@ -4,7 +4,7 @@ import {
 import { checkDietCompatibility } from './dietEngine';
 import { cheapestCoverCost, optimizeMeal, roleOf } from './budgetOptimizer';
 import {
-  buildConstraints, Constraint, itemSpiceLevels, matchesDish, passesAll, queryTokens, restaurantPasses,
+  buildConstraints, Constraint, itemSpiceLevels, matchesDish, passesAll, queryTokens, restaurantPasses, splitWishes,
 } from './filters';
 import { tasteSimilarity } from './tasteModel';
 
@@ -174,6 +174,69 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
  *  - if the dish is a main course, every main of the meal is one of the matching dishes;
  *  - if it is something else (raita, kheer, naan, a drink ...) it is added to a normally planned meal.
  */
+/**
+ * Cafes, bakeries and snack bars have no "main course". Their meal is then built from what they do
+ * sell: starters / sides / salads first, desserts if that is all there is. Those dishes are copied
+ * with a main-course category so that the normal meal planner can use them. Drinks are never promoted.
+ */
+export function promoteSidesIfNoMains(items: FoodItem[]): FoodItem[] {
+  if (items.some((m) => roleOf(m.category) === 'main')) return items;
+  for (const roles of [['starter', 'salad'], ['starter', 'salad', 'dessert']]) {
+    const chosen = new Set(items.filter((m) => roles.includes(roleOf(m.category)) && m.price > 0).map((m) => m.id));
+    if (chosen.size) return items.map((m) => (chosen.has(m.id) ? { ...m, category: 'Starter / Side' as FoodItem['category'] } : m));
+  }
+  return items;
+}
+
+const bestMatch = (ms: FoodItem[]) => [...ms].sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || a.price - b.price)[0];
+
+function extraLine(req: FoodItem, persons: number): MealItemLine {
+  const role = roleOf(req.category);
+  const per = Math.max(1, req.servesPersons || 1);
+  const qty = role === 'drink' || role === 'bread' ? persons : Math.ceil(persons / per);
+  return { food: req, quantity: qty, lineTotal: qty * req.price, role, servings: qty * per };
+}
+
+function withExtraLines(rest: FoodItem[], budget: number, persons: number, lines: MealItemLine[], first: FoodItem, required: FoodItem[] = []) {
+  const cost = lines.reduce((t, l) => t + l.lineTotal, 0);
+  const base = optimizeMeal(rest, budget - cost, persons, required);
+  if (!base) return null;
+  const items = [...base.items, ...lines].sort((a, b) => ROLE_ORDER.indexOf(a.role || 'main') - ROLE_ORDER.indexOf(b.role || 'main'));
+  const total = base.total + cost;
+  const extraKcal = lines.reduce((t, l) => t + ((l.servings ?? 0) * l.food.calories) / persons, 0);
+  return {
+    required: first,
+    meal: {
+      items, total,
+      remainingBudget: Math.round(budget - total),
+      budgetUsedPercent: Math.round((total / budget) * 100),
+      perPerson: Math.round(total / persons),
+      caloriesPerPerson: Math.round((base.caloriesPerPerson ?? 0) + extraKcal),
+    },
+  };
+}
+
+function planForWishes(pool: FoodItem[], budget: number, persons: number, query: string, wishes: string[]) {
+  const mainIds = new Set(pool.filter((m) => roleOf(m.category) === 'main').map((m) => m.id));
+  const reqMains: FoodItem[] = [];
+  const reqExtras: FoodItem[] = [];
+  for (const w of wishes) {
+    const ms = pool.filter((m) => m.price > 0 && matchesDish(m, w));
+    const mm = ms.filter((m) => mainIds.has(m.id) && !reqMains.some((r) => r.id === m.id));
+    if (mm.length) { reqMains.push(bestMatch(mm)); continue; }
+    const ex = ms.filter((m) => !mainIds.has(m.id) && !reqExtras.some((r) => r.id === m.id));
+    if (ex.length) reqExtras.push(bestMatch(ex));
+  }
+  if (!reqMains.length && !reqExtras.length) return null;
+  const mains = reqMains.slice(0, persons);
+  const extraIds = new Set(reqExtras.map((r) => r.id));
+  const extraRoles = new Set<string>(reqExtras.map((r) => roleOf(r.category)).filter((r) => r === 'drink' || r === 'bread'));
+  const allowed = new Set(pool.filter((m) => mainIds.has(m.id) && matchesDish(m, query)).map((m) => m.id));
+  const rest = pool.filter((m) => !extraIds.has(m.id) && !extraRoles.has(roleOf(m.category))
+    && (!mainIds.has(m.id) || !mains.length || allowed.has(m.id)));
+  return withExtraLines(rest, budget, persons, reqExtras.map((r) => extraLine(r, persons)), (mains[0] ?? reqExtras[0]), mains);
+}
+
 export function planMealForDish(
   pool: FoodItem[], budget: number, persons: number, query?: string,
 ): { meal: MealCombination; required?: FoodItem } | null {
@@ -181,6 +244,8 @@ export function planMealForDish(
     const meal = optimizeMeal(pool, budget, persons);
     return meal ? { meal } : null;
   }
+  const wishes = splitWishes(query);
+  if (wishes.length > 1) return planForWishes(pool, budget, persons, query, wishes);
   const matches = pool.filter((m) => m.price > 0 && matchesDish(m, query));
   if (!matches.length) return null;
   const matchMains = matches.filter((m) => roleOf(m.category) === 'main');
@@ -189,27 +254,10 @@ export function planMealForDish(
     const meal = optimizeMeal(pool.filter((m) => roleOf(m.category) !== 'main' || ids.has(m.id)), budget, persons);
     return meal ? { meal } : null;
   }
-  const req = [...matches].sort((a, b) => (b.popular ? 1 : 0) - (a.popular ? 1 : 0) || a.price - b.price)[0];
+  const req = bestMatch(matches);
   const role = roleOf(req.category);
-  const per = Math.max(1, req.servesPersons || 1);
-  const qty = role === 'drink' || role === 'bread' ? persons : Math.ceil(persons / per);
-  const reqCost = qty * req.price;
   const rest = pool.filter((m) => m.id !== req.id && !((role === 'drink' || role === 'bread') && roleOf(m.category) === role));
-  const base = optimizeMeal(rest, budget - reqCost, persons);
-  if (!base) return null;
-  const line: MealItemLine = { food: req, quantity: qty, lineTotal: reqCost, role, servings: qty * per };
-  const items = [...base.items, line].sort((a, b) => ROLE_ORDER.indexOf(a.role || 'main') - ROLE_ORDER.indexOf(b.role || 'main'));
-  const total = base.total + reqCost;
-  return {
-    required: req,
-    meal: {
-      items, total,
-      remainingBudget: Math.round(budget - total),
-      budgetUsedPercent: Math.round((total / budget) * 100),
-      perPerson: Math.round(total / persons),
-      caloriesPerPerson: Math.round((base.caloriesPerPerson ?? 0) + (qty * per * req.calories) / persons),
-    },
-  };
+  return withExtraLines(rest, budget, persons, [extraLine(req, persons)], req);
 }
 
 /** Restaurants that survive the list-level filters (area, cuisine, meal type, rating, distance). */
@@ -242,7 +290,7 @@ export function generateRecommendations({ restaurants, menuItems, profile, histo
   for (const f of listFilters(params)) candidateRestaurants = candidateRestaurants.filter(f.test);
 
   for (const restaurant of candidateRestaurants) {
-    const allItems = menuItems.filter((m) => m.restaurantId === restaurant.id);
+    const allItems = promoteSidesIfNoMains(menuItems.filter((m) => m.restaurantId === restaurant.id));
     if (!allItems.length) continue;
 
     // Hard rules: allergens / vegetarian / vegan, the chosen diet types and spice levels
@@ -374,7 +422,7 @@ export function diagnoseNoMatch({ restaurants, menuItems, profile, params }: Gen
     return `No matching restaurant is within ${params.maxDistance} km. The nearest one (with your other filters) is ${nearest.toFixed(1)} km away. Increase the maximum distance.`;
   }
 
-  const itemsOf = (r: Restaurant) => menuItems.filter((m) => m.restaurantId === r.id);
+  const itemsOf = (r: Restaurant) => promoteSidesIfNoMains(menuItems.filter((m) => m.restaurantId === r.id));
   const cons: Constraint[] = buildConstraints(profile, params);
 
   // 6. diet and spice (hard filters)

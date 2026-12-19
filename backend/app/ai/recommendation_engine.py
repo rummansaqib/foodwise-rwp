@@ -24,6 +24,7 @@ the scoring step (score_candidate) can later be replaced or augmented with
 a trained ranking model (e.g. LightGBM / learning-to-rank) without changing
 any of the API routes that call generate_recommendations().
 """
+from types import SimpleNamespace
 from typing import List, Optional
 from collections import defaultdict
 
@@ -33,7 +34,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 from app.ai.diet_engine import check_diet_compatibility
 from app.ai.budget_optimizer import optimize_meal, role_of, cheapest_cover_cost, ROLE_ORDER
 from app.ai.filters import (
-    build_constraints, passes_all, restaurant_passes, item_spice_levels, matches_dish, query_tokens,
+    build_constraints, passes_all, restaurant_passes, item_spice_levels, matches_dish, query_tokens, split_wishes,
 )
 
 
@@ -189,16 +190,58 @@ def _list_filters(filters: dict):
     return f
 
 
+def promote_sides_if_no_mains(items: List) -> List:
+    """
+    Cafes, bakeries and snack bars have no "main course". Their meal is then built from what they do
+    sell: starters / sides / salads first, desserts if that is all there is. Those dishes are copied
+    with a main-course category so that the normal meal planner can use them. Drinks are never promoted.
+    """
+    if any(role_of(m.category) == "main" for m in items):
+        return items
+    for roles in (("starter", "salad"), ("starter", "salad", "dessert")):
+        chosen = [m for m in items if role_of(m.category) in roles and (m.price or 0) > 0]
+        if chosen:
+            out = []
+            for m in items:
+                if m in chosen:
+                    d = {k: v for k, v in vars(m).items() if not k.startswith("_")}
+                    d["category"] = "Starter / Side"
+                    out.append(SimpleNamespace(**d))
+                else:
+                    out.append(m)
+            return out
+    return items
+
+
+def _best_match(matches):
+    return sorted(matches, key=lambda m: (0 if m.popular else 1, m.price))[0]
+
+
+def _extra_line(req, persons):
+    role = role_of(req.category)
+    per = max(1, int(req.serves_persons or 1))
+    qty = persons if role in ("drink", "bread") else -(-persons // per)
+    return {
+        "food_id": req.id, "name": req.name, "quantity": qty, "unit_price": req.price, "line_total": qty * req.price,
+        "role": role, "serves_total": qty * per, "serves_each": per, "category": req.category, "item": req,
+    }
+
+
 def plan_meal_for_dish(pool: List, budget: float, persons: int, query: Optional[str] = None):
     """
     Plans one meal from `pool`. With a dish query ("biryani") the meal is built around that dish:
       - a main course  -> every main of the meal is one of the matching dishes;
       - anything else  -> (raita, kheer, naan, a drink ...) it is added to a normally planned meal.
+    With several wishes ("biryani, burger, pizza": everybody wants something different) the meal contains
+    one main for each wish that the restaurant serves, the rest of the group is fed from the matching mains.
     Returns (meal, required_item) or None.
     """
     if not query or not query_tokens(query):
         meal = optimize_meal(pool, budget, persons)
         return (meal, None) if meal else None
+    wishes = split_wishes(query)
+    if len(wishes) > 1:
+        return _plan_for_wishes(pool, budget, persons, query, wishes)
     matches = [m for m in pool if m.price > 0 and matches_dish(m, query)]
     if not matches:
         return None
@@ -207,27 +250,51 @@ def plan_meal_for_dish(pool: List, budget: float, persons: int, query: Optional[
         ids = {m.id for m in match_mains}
         meal = optimize_meal([m for m in pool if role_of(m.category) != "main" or m.id in ids], budget, persons)
         return (meal, None) if meal else None
-    req = sorted(matches, key=lambda m: (0 if m.popular else 1, m.price))[0]
+    req = _best_match(matches)
     role = role_of(req.category)
-    per = max(1, int(req.serves_persons or 1))
-    qty = persons if role in ("drink", "bread") else -(-persons // per)
-    req_cost = qty * req.price
+    line = _extra_line(req, persons)
     rest = [m for m in pool if m.id != req.id and not (role in ("drink", "bread") and role_of(m.category) == role)]
-    base = optimize_meal(rest, budget - req_cost, persons)
+    return _with_extra_lines(rest, budget, persons, [line], req)
+
+
+def _with_extra_lines(rest, budget, persons, lines, first, required=None):
+    cost = sum(l["line_total"] for l in lines)
+    base = optimize_meal(rest, budget - cost, persons, required)
     if not base:
         return None
-    line = {
-        "food_id": req.id, "name": req.name, "quantity": qty, "unit_price": req.price, "line_total": req_cost,
-        "role": role, "serves_total": qty * per, "serves_each": per, "category": req.category, "item": req,
-    }
-    items = sorted(base["items"] + [line], key=lambda l: ROLE_ORDER.index(l["role"]))
-    total = base["total"] + req_cost
+    items = sorted(base["items"] + lines, key=lambda l: ROLE_ORDER.index(l["role"]))
+    total = base["total"] + cost
+    extra_kcal = sum(l["serves_total"] * (l["item"].calories or 0) for l in lines) / persons
     meal = {
         "items": items, "total": round(total, 2), "remaining_budget": round(budget - total, 2),
         "budget_used_percent": round((total / budget) * 100), "per_person": round(total / persons, 2),
-        "calories_per_person": round(base.get("calories_per_person", 0) + qty * per * (req.calories or 0) / persons),
+        "calories_per_person": round(base.get("calories_per_person", 0) + extra_kcal),
     }
-    return meal, req
+    return meal, first
+
+
+def _plan_for_wishes(pool, budget, persons, query, wishes):
+    main_ids = {m.id for m in pool if role_of(m.category) == "main"}
+    req_mains, req_extras = [], []
+    for w in wishes:
+        ms = [m for m in pool if m.price > 0 and matches_dish(m, w)]
+        mm = [m for m in ms if m.id in main_ids and m.id not in {r.id for r in req_mains}]
+        if mm:
+            req_mains.append(_best_match(mm))
+            continue
+        ex = [m for m in ms if m.id not in main_ids and m.id not in {r.id for r in req_extras}]
+        if ex:
+            req_extras.append(_best_match(ex))
+    if not req_mains and not req_extras:
+        return None
+    req_mains = req_mains[:persons]
+    extra_ids = {r.id for r in req_extras}
+    extra_roles = {role_of(r.category) for r in req_extras if role_of(r.category) in ("drink", "bread")}
+    allowed_mains = {m.id for m in pool if m.id in main_ids and matches_dish(m, query)}
+    rest = [m for m in pool if m.id not in extra_ids and role_of(m.category) not in extra_roles
+            and (m.id not in main_ids or not req_mains or m.id in allowed_mains)]
+    lines = [_extra_line(r, persons) for r in req_extras]
+    return _with_extra_lines(rest, budget, persons, lines, (req_mains or req_extras)[0], req_mains)
 
 
 def generate_recommendations(
@@ -251,7 +318,7 @@ def generate_recommendations(
         if not all(test(r) for _, test in _list_filters(filters)):
             continue
 
-        all_items = menu_by_restaurant.get(r.id, [])
+        all_items = promote_sides_if_no_mains(menu_by_restaurant.get(r.id, []))
         if not all_items:
             continue
 
@@ -379,7 +446,7 @@ def diagnose_no_match(restaurants: List, menu_by_restaurant: dict, user, budget:
         return (f"No matching restaurant is within {filters.get('max_distance'):g} km. The nearest one (with your other filters) "
                 f"is {nearest:.1f} km away. Increase the maximum distance.")
 
-    items_of = lambda r: menu_by_restaurant.get(r.id, [])
+    items_of = lambda r: promote_sides_if_no_mains(menu_by_restaurant.get(r.id, []))
     cons = build_constraints(user.restrictions, user.dietary_preference, filters.get("diet_types"), filters.get("spice_levels"))
     passing = [r for r in pool if restaurant_passes(items_of(r), cons)]
     if not passing and cons:

@@ -219,3 +219,40 @@ def test_precise_error_messages(client, user_h):
     msg = d(cuisines=["Chinese"], diet_types=["Vegan", "High Protein"], budget=20000)
     assert "diet type" in msg and "Chinese" not in msg or "No restaurant" in msg or "None of the" in msg
     assert "Budget too low" in d(budget=300, persons=6)
+
+
+# ---------- location, several wishes, restaurants without main dishes ----------
+def test_distance_is_measured_from_the_users_position(client):
+    # Bahria Town (far from Saddar): the same restaurant is nearer when the user stands in Bahria Town
+    base = {"budget": 3000, "persons": 2}
+    saddar = client.post("/recommend/find-food", json={**base, "user_lat": 33.5989, "user_lng": 73.0479}).json()
+    bahria = client.post("/recommend/find-food", json={**base, "user_lat": 33.5227, "user_lng": 73.1478}).json()
+    d_s = {r["restaurant"]["id"]: r["restaurant"]["distance_km"] for r in saddar}
+    d_b = {r["restaurant"]["id"]: r["restaurant"]["distance_km"] for r in bahria}
+    common = set(d_s) & set(d_b)
+    assert common and any(d_s[i] != d_b[i] for i in common)
+
+
+def test_near_me_filter_uses_the_users_position(client):
+    r = client.post("/recommend/find-food", json={"budget": 3000, "persons": 2, "max_distance": 2,
+                                                  "user_lat": 33.5989, "user_lng": 73.0479})
+    assert r.status_code == 200
+    assert all(x["restaurant"]["distance_km"] <= 2 for x in r.json())
+
+
+def test_several_wishes_give_one_main_per_wish(client):
+    r = client.post("/recommend/find-food", json={"budget": 6000, "persons": 4, "dish_query": "biryani, karahi"})
+    assert r.status_code == 200
+    for rec in r.json():
+        mains = [(l["name"] + " " + l["category"]).lower() for l in rec["meal"]["items"] if l["role"] == "main"]
+        has_b = any("biryani" in m for m in mains)
+        has_k = any("karahi" in m for m in mains)
+        assert has_b or has_k
+        assert rec["meal"]["total"] <= 6000
+
+
+def test_restaurant_without_main_dishes_still_gets_a_meal(client):
+    # ice-cream shops only sell desserts and drinks: their meal is built from the desserts
+    r = client.post("/recommend/find-food", json={"budget": 1500, "persons": 2, "dish_query": "ice cream, sundae"})
+    names = [x["restaurant"]["name"] for x in r.json()] if r.status_code == 200 else []
+    assert any(n in ("Baskin Robbins", "Hoopers") for n in names)

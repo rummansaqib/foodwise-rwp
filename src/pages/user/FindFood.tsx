@@ -20,7 +20,7 @@ const LOADING_STEPS = [
 
 /** FIND FOOD - the main screen: budget + persons (+ optional filters) -> ranked restaurants, each with a complete meal for the group, a score breakdown and reasons. Signed-in users are served by the backend engine (POST /recommend/find-food); guests use the same engine in the browser. */
 export default function FindFood() {
-  const { profile, restaurants, menuItems, history, addHistoryItem, showToast, isConnected } = useApp();
+  const { profile, restaurants, menuItems, history, addHistoryItem, showToast, isConnected, userLocation } = useApp();
   const [budget, setBudget] = useState(2500);
   const [persons, setPersons] = useState(4);
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
@@ -29,6 +29,12 @@ export default function FindFood() {
   const [results, setResults] = useState<Recommendation[] | null>(null);
   const [error, setError] = useState('');
   const [dishQuery, setDishQuery] = useState('');
+  const wishes = dishQuery.split(/[,;]/).map((w) => w.trim()).filter(Boolean);
+  /** Tap a dish chip to add it to the wish list (or remove it again). */
+  const toggleWish = (d: string) => {
+    const has = wishes.some((w) => w.toLowerCase() === d.toLowerCase());
+    setDishQuery((has ? wishes.filter((w) => w.toLowerCase() !== d.toLowerCase()) : [...wishes, d]).join(', '));
+  };
   const [searchedDish, setSearchedDish] = useState('');
   const facets = useFacets();
   const [modalRec, setModalRec] = useState<Recommendation | null>(null);
@@ -68,6 +74,8 @@ export default function FindFood() {
         diet_types: filters.dietTypes.length ? filters.dietTypes : undefined,
         spice_levels: filters.spiceLevels.length ? filters.spiceLevels : undefined,
         dish_query: dish || undefined,
+        user_lat: userLocation.lat,
+        user_lng: userLocation.lng,
       })
         .then((rows) => setTimeout(() => finish(rows.map(recommendationFromApi)), Math.max(0, 900 - (Date.now() - started))))
         .catch((e: Error) => { clearInterval(stepTimer); setLoading(false); setError(e.message || 'The server could not generate recommendations.'); });
@@ -140,7 +148,7 @@ export default function FindFood() {
         </div>
 
         <div className="mt-5">
-          <label htmlFor="dish" className="text-xs font-medium text-charcoal/60 mb-1.5 flex items-center gap-1.5"><Utensils className="w-3.5 h-3.5" /> Craving something specific? (optional)</label>
+          <label htmlFor="dish" className="text-xs font-medium text-charcoal/60 mb-1.5 flex items-center gap-1.5"><Utensils className="w-3.5 h-3.5" /> Craving something specific? Pick one or more (optional)</label>
           <div className="relative">
             <input
               id="dish" value={dishQuery} onChange={(e) => setDishQuery(e.target.value)}
@@ -153,14 +161,17 @@ export default function FindFood() {
             )}
           </div>
           <div className="flex flex-wrap gap-1.5 mt-2">
-            {facets.dishes.map((d) => (
-              <button key={d} onClick={() => setDishQuery(dishQuery.toLowerCase() === d.toLowerCase() ? '' : d)}
-                className={`text-[11px] font-medium px-2.5 py-1 rounded-full border ${dishQuery.toLowerCase() === d.toLowerCase() ? 'bg-amber-500 text-white border-amber-500' : 'border-charcoal/15 text-charcoal/60 hover:border-amber-400'}`}>
-                {d}
-              </button>
-            ))}
+            {facets.dishes.map((d) => {
+              const picked = wishes.some((w) => w.toLowerCase() === d.toLowerCase());
+              return (
+                <button key={d} onClick={() => toggleWish(d)} aria-pressed={picked}
+                  className={`text-[11px] font-medium px-2.5 py-1 rounded-full border ${picked ? 'bg-amber-500 text-white border-amber-500' : 'border-charcoal/15 text-charcoal/60 hover:border-amber-400'}`}>
+                  {picked ? '✓ ' : ''}{d}
+                </button>
+              );
+            })}
           </div>
-          <p className="text-[11px] text-charcoal/45 mt-1.5">We will plan the meal for your budget and group around this dish.</p>
+          <p className="text-[11px] text-charcoal/45 mt-1.5">Everyone wants something different? Tap several dishes (or type them separated by commas) - each restaurant gets a meal that includes them. Distances are measured from {userLocation.name}.</p>
         </div>
 
         <div className="mt-5 pt-4 border-t border-charcoal/10">

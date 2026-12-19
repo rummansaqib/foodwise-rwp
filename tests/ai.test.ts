@@ -3,7 +3,7 @@ import { restaurants } from '../src/data/restaurants';
 import { menuItems } from '../src/data/menuItems';
 import { defaultUserProfile } from '../src/data/demoUsers';
 import { optimizeMeal, cheapestCoverCost } from '../src/ai/budgetOptimizer';
-import { findFood } from '../src/ai/recommendationEngine';
+import { findFood, planMealForDish, promoteSidesIfNoMains } from '../src/ai/recommendationEngine';
 import { tasteSimilarity } from '../src/ai/tasteModel';
 import { FindFoodParams, HistoryItem } from '../src/types';
 
@@ -66,5 +66,30 @@ describe('Find Food', () => {
     const out = run(params({ budget: 20 }));
     expect(out.results).toHaveLength(0);
     expect(out.message).toBeTruthy();
+  });
+});
+
+describe('several wishes and restaurants without main dishes', () => {
+  const mk = (id: string, name: string, category: string, price: number, serves = 1) => ({
+    id, restaurantId: 'r', name, category, price, servesPersons: serves, calories: 400, protein: 20, carbs: 40, fat: 10,
+    ingredients: [], dietaryTags: [], mealType: 'Dinner', popular: false,
+  } as unknown as import('../src/types').FoodItem);
+  const menu = [mk('1', 'Chicken Biryani', 'Biryani', 450), mk('2', 'Zinger Burger', 'Burger', 500), mk('3', 'Roti', 'Roti/Naan', 40), mk('4', 'Cola', 'Beverage', 100)];
+
+  it('puts one main for each wish into the meal', () => {
+    const plan = planMealForDish(menu, 3000, 2, 'biryani, burger');
+    const mains = plan!.meal.items.filter((l) => l.role === 'main').map((l) => l.food.name);
+    expect(mains).toContain('Chicken Biryani');
+    expect(mains).toContain('Zinger Burger');
+    expect(plan!.meal.total).toBeLessThanOrEqual(3000);
+  });
+
+  it('builds a meal from sides when the restaurant has no main course', () => {
+    const cafe = [mk('a', 'Samosa Chaat', 'Sides', 200), mk('b', 'Fries', 'Sides', 250), mk('c', 'Tea', 'Beverage', 120)];
+    const items = promoteSidesIfNoMains(cafe);
+    const meal = optimizeMeal(items, 1500, 2);
+    expect(meal).not.toBeNull();
+    expect(meal!.items.some((l) => l.role === 'main')).toBe(true);
+    expect(meal!.total).toBeLessThanOrEqual(1500);
   });
 });
