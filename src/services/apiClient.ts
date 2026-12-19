@@ -13,7 +13,7 @@ import { getToken } from './storageService';
 // '/api' = same-origin through the FoodWise API gateway (default; also used by `npm run dev`
 // via the Vite proxy). Override with VITE_API_BASE_URL, e.g. http://localhost:8000 to talk to the
 // backend directly, or http://10.0.2.2:8080/api from the Android emulator.
-const BASE_URL = ((import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '/api').replace(/\/$/, '');
+const BASE_URL = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/$/, '');
 
 let backendAvailable: boolean | null = null;
 
@@ -21,7 +21,7 @@ export async function checkBackend(): Promise<boolean> {
   if (backendAvailable !== null) return backendAvailable;
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 1500);
+    const timeout = setTimeout(() => controller.abort(), 15000) // a free host may need ~10 s to wake up;
     const res = await fetch(`${BASE_URL}/health`, { signal: controller.signal });
     clearTimeout(timeout);
     // Must really be the FoodWise API (a static host may answer any path with index.html)

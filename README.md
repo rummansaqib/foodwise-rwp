@@ -41,7 +41,7 @@ The restaurant rating shown everywhere is recalculated whenever a review is adde
 `rating = (base_rating x 5 + sum of approved stars) / (5 + number of approved reviews)`. Each review is also analysed
 for sentiment per aspect (Taste, Service, Portion, Price, Cleanliness, Ambience).
 
-**GitHub Pages** hosts only the static site, so it runs in Guest mode (no backend). The full system runs locally with `python start.py`.
+**Live for everyone:** see `DEPLOY_LIVE.md` (one-click Render deployment with the included `Dockerfile` and `render.yaml`). GitHub Pages alone hosts only the static site, so without a backend it runs in Guest mode.
 
 ## The AI in the project
 

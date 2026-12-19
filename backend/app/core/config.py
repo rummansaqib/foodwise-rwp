@@ -32,6 +32,8 @@ _load_env_file()
 DEFAULT_SECRET = "dev-only-secret-change-me"
 SECRET_KEY = os.getenv("FOODWISE_SECRET_KEY", DEFAULT_SECRET)
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./foodwise.db")
+if DATABASE_URL.startswith("postgres://"):      # hosting services use this older spelling
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
 TOKEN_MINUTES = int(os.getenv("FOODWISE_TOKEN_MINUTES", str(60 * 24 * 7)))
 CORS_ORIGINS = [o.strip() for o in os.getenv(
     "FOODWISE_CORS_ORIGINS",

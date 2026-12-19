@@ -1,0 +1,14 @@
+# Render Blueprint: one click deploy of the complete FoodWise system.
+services:
+  - type: web
+    name: foodwise-rwp
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: FOODWISE_SECRET_KEY
+        generateValue: true
+      - key: FOODWISE_CORS_ORIGINS
+        value: "*"
+      # Optional but recommended (keeps new accounts and reviews after restarts):
+      # DATABASE_URL = postgres connection string from a free Neon / Supabase / Render database
